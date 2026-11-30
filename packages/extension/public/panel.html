@@ -56,7 +56,18 @@
     program: what NVDA says while paused is dropped. When you are done, stop the helper and
     set NVDA's logging level back to Info.
   </p>
-  <ol id="transcript" aria-labelledby="live-heading"></ol>
+  <fieldset class="views">
+    <legend>Show what NVDA says as</legend>
+    <label><input type="radio" name="live-view" value="mirror" checked> Mirror, drawn from its words</label>
+    <label><input type="radio" name="live-view" value="words"> Words only</label>
+  </fieldset>
+  <p id="mirror-hint" class="hint">
+    Each thing NVDA says is drawn as what it described: a heading as a heading, a button as a
+    button. The drawing comes from NVDA's words alone, in the order it said them. The small
+    grey words are NVDA's.
+  </p>
+  <ol id="mirror" class="mirror" aria-labelledby="live-heading"></ol>
+  <ol id="transcript" aria-labelledby="live-heading" hidden></ol>
 </section>
 <div id="reading-section">
 <section id="mismatch-section" aria-labelledby="mismatch-heading" hidden>

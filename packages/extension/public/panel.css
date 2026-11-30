@@ -28,6 +28,30 @@ select, input, button { font: inherit; }
 input { max-width: 100%; }
 .steps li { border-bottom: 0; padding: 1px 0; }
 code { font-family: ui-monospace, Consolas, monospace; }
+.views { border: 1px solid var(--line); margin: 8px 0; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.views legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
+/* The mirror drawing (SPEC-011), after the handoff's MirrorView: landmark labels as rules,
+   headings large, controls as outlined chips, an image with no alt as a dashed box. */
+.mirror { list-style: none; padding-left: 0; }
+.mirror li.m-row { border-bottom: 0; padding: 4px 4px 4px calc(4px + var(--depth, 0) * 14px); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.m-tag { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); }
+.m-landmark, .m-enter, .m-exit { font: 11px ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.m-landmark { flex-basis: 100%; border-bottom: 1px solid var(--line); padding-bottom: 3px; margin-top: 8px; }
+.m-exit { opacity: .75; }
+.m-heading { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-weight: 600; font-size: 18px; line-height: 1.2; }
+.m-heading[data-level="1"] { font-size: 22px; }
+.m-heading[data-level="2"] { font-size: 19px; }
+.m-heading[data-level="3"] { font-size: 16px; }
+.m-heading[data-level="4"], .m-heading[data-level="5"], .m-heading[data-level="6"] { font-size: 14px; }
+.m-link, .m-control { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.m-link-text { color: var(--role); text-decoration: underline; }
+.m-chip { border: 1px solid var(--role); border-radius: 6px; padding: 1px 8px; font-size: 13px; color: var(--role); }
+.m-chip.m-image { border-color: var(--muted); color: var(--fg); }
+.m-chip.m-dashed { border: 1px dashed var(--muted); color: var(--muted); }
+.m-input { display: inline-block; min-width: 7em; min-height: 1.5em; border: 1px solid var(--muted); border-radius: 4px; padding: 0 6px; font-size: 13px; }
+.m-check { font-family: ui-monospace, Consolas, monospace; }
+.m-flag { background: var(--mark); color: var(--note); border-radius: 999px; padding: 0 8px; font-size: 12px; }
+.m-separator { flex-basis: 100%; border-top: 1px solid var(--muted); font: 11px ui-monospace, Consolas, monospace; color: var(--muted); padding-top: 2px; }
 #status { font-weight: 600; }
 ol, ul { margin: 0; padding-left: 2.6em; }
 li { padding: 3px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
