@@ -35,6 +35,8 @@ The distribution rules already require a major bump for breaking changes and an 
    - The fields of `InterpretationNode` and `NodeFlags`, and their types.
    - The fields of `Interpretation` and `Mismatch` from `interpret()`, and their types
      (SPEC-005, added 2026-10-27).
+   - `speak()`, `SpeakOptions`, and the fields of `Spoken` and `SpokenLine`, and their types
+     (SPEC-009, added 2026-11-30). A new value in `unrecorded` is not an API change.
    - Adding an export, an option, a field, or a flag is a **minor**. So is adding a mismatch
      `kind` or a `MismatchSignal` value, so a consumer must ignore values it does not know.
    - Removing or renaming any of those, or changing a type, is a **major**, preceded by at least

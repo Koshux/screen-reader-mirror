@@ -49,7 +49,7 @@ describe("the output (AC-1 to AC-5)", () => {
       }
     }
     expect(checked).toBeGreaterThan(100);
-  });
+  }, 30_000); // every case of every probe page, twice: slower than the default limit on a busy machine
 
   it("takes the browser option as linearize does and rejects other values (AC-1)", () => {
     document.body.innerHTML = "<table><tr><td>a</td><td>b</td></tr></table>";

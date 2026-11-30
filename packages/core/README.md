@@ -226,11 +226,76 @@ name, those words are cased too. Only letter case is affected.
 
 A tool that shows this output should say which mode it shows.
 
+## What NVDA says, line by line
+
+`speak()` gives the words NVDA says for each press of the Down Arrow in browse mode, so a
+reader who cannot run a screen reader, or has muted it, can see them.
+
+```js
+import { speak } from "screen-reader-mirror";
+
+const { lines, unrecorded, checkedAgainst } = speak(document.body, { screenReader: "nvda" });
+for (const line of lines) console.log(line.text);
+// main landmark Echo main text.
+// Foxtrot named region Golf inside the named region.
+// out of region Hotel inside an unnamed section.
+// heading level 2 same page link Romeo link in heading
+// list with 3 items • Queen one
+// button collapsed Oboe summary
+// check box not checked Honey unchecked
+```
+
+Each line also has `parts`, the separate announcements as NVDA makes them, and `at` and `end`,
+the range of `nodes` it speaks.
+
+**This is a model, not a capture.** The wording was written from a recording of NVDA 2026.3.1
+with default settings in Chrome 158, in English, on one reference page, and the test suite
+compares `speak()` with that recording line for line. `checkedAgainst` names the recording.
+What it cannot know or does not cover:
+
+- **Roles with no recorded words.** Tables, tabs, dialogs, menus, trees, frames, and other
+  roles the recording does not hold are read as their content with no role word. `unrecorded`
+  lists them, so a tool can say the reading is incomplete there. Show it.
+- **Your settings.** NVDA's speech depends on its settings (line length, what is reported),
+  its version, its language, and add-ons. Only the defaults are modelled.
+- **What the page cannot tell.** Whether a link was visited; a click handler added by script
+  (only an `onclick` attribute is seen); the words Chrome itself supplies for an image with no
+  `alt` ("Unlabelled graphic"), which depend on Chrome's settings.
+- **Only this way of reading.** Down Arrow in browse mode. Not Tab, not quick navigation keys,
+  not the automatic reading of a page, not forms mode, not live region announcements.
+- **Guesses kept narrow.** A link or button named by `aria-label` reads its name in place of its
+  content. Flex items that are bare inline elements are read on one line with nothing between
+  them, as recorded; other flex and grid layouts were not recorded. A password field's value is
+  never in the output.
+- **Other screen readers and browsers.** NVDA in Firefox says some things differently. JAWS,
+  VoiceOver, and Narrator are not modelled.
+
+`speak()` reads the tree as Chrome gives it; it has no `browser` option.
+
 ## API
 
 ```ts
 function linearize(root: Element, options?: LinearizeOptions): InterpretationNode[];
 function interpret(root: Element, options?: LinearizeOptions): Interpretation;
+function speak(root: Element, options: SpeakOptions): Spoken;
+
+interface SpeakOptions extends Omit<LinearizeOptions, "browser"> {
+  screenReader: "nvda";         // any other value throws a RangeError
+}
+
+interface Spoken {
+  lines: SpokenLine[];          // one per press of the Down Arrow
+  nodes: InterpretationNode[];  // linearize(root, { ...options, browser: "chrome" })
+  checkedAgainst: { screenReader: string; version: string; browser: string; date: string };
+  unrecorded: string[];         // roles met that the recording has no words for
+}
+
+interface SpokenLine {
+  text: string;                 // the words as one string
+  parts: string[];              // the separate announcements
+  at: number;                   // the range of nodes the line speaks: [at, end)
+  end: number;
+}
 
 interface Interpretation {
   nodes: InterpretationNode[];  // exactly what linearize() returns
@@ -274,8 +339,8 @@ interface LinearizeOptions {
 ```
 
 Reading order follows **DOM order** in the composed tree, as screen readers do. CSS reordering
-(`flex`/`grid` `order`, positioning) is intentionally not reflected. Per-screen-reader phrasing
-(NVDA, JAWS, and VoiceOver verbosity) is a tracked follow-up on the
+(`flex`/`grid` `order`, positioning) is intentionally not reflected. NVDA's wording is `speak()`
+above; JAWS and VoiceOver wording is a tracked follow-up on the
 [1.0 scope](https://github.com/Koshux/screen-reader-mirror/blob/main/docs/project/v1-scope.md).
 
 ## Guarantees

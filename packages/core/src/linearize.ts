@@ -3,6 +3,7 @@ import { isHiddenFromAT, firstSummaryOf, resolveStyle, type VisibilityOptions } 
 import { liveRegionOf } from "./live";
 import { rulesFor, type BrowserMode } from "./browser";
 import { applyCase, caseOf, langOf } from "./textcase";
+import type { ElementEvent, StreamEvent, TextEvent } from "./stream";
 import {
   resolveRole,
   accessibleName,
@@ -111,6 +112,23 @@ interface Walk {
   nameScopes: Node[];
   /** Present only in `interpret()`: the mismatch heuristics run and keep their state here. */
   mm?: MismatchWalk;
+  /** Present only for `speak()`: the event stream a wording layer reads (SPEC-009). */
+  stream?: StreamWalk;
+}
+
+/** Bookkeeping for the event stream (SPEC-009 §3). */
+interface StreamWalk {
+  events: StreamEvent[];
+  /** The element being emitted, so its node's index can be noted when the node is pushed. */
+  current: ElementEvent | undefined;
+  /** The nodes of the elements now open, innermost last: text folded into a name belongs to it. */
+  open: number[];
+  /** Text events waiting for the run they are part of to become a node. */
+  awaiting: TextEvent[];
+  /** Above zero inside text Chrome drops from its tree (the label of a check box or radio). */
+  muted: number;
+  /** The last character of the last text event, for `capitalize` across pieces. */
+  last: string;
 }
 
 type Ref = NonNullable<InterpretationNode["ref"]>;
@@ -215,7 +233,19 @@ export function interpret(root: Element, options: LinearizeOptions = {}): Interp
   return { nodes: walk.out, mismatches: finishMismatches(walk) };
 }
 
-function walkTree(root: Element, options: LinearizeOptions, heuristics: boolean): Walk {
+/**
+ * The reading order with the event stream a wording layer needs (SPEC-009). Internal: `speak()`
+ * is the public entry. `nodes` is exactly what `linearize(root, options)` returns.
+ */
+export function walkWithStream(
+  root: Element,
+  options: LinearizeOptions,
+): { nodes: InterpretationNode[]; events: StreamEvent[]; styleOf: (el: Element) => CSSStyleDeclaration | null } {
+  const walk = walkTree(root, options, false, true);
+  return { nodes: walk.out, events: walk.stream?.events ?? [], styleOf: walk.ctx.styleOf };
+}
+
+function walkTree(root: Element, options: LinearizeOptions, heuristics: boolean, stream = false): Walk {
   const rules = rulesFor(options.browser);
   const parents = new WeakMap<Element, Element>();
   const ctx: RoleContext = {
@@ -231,6 +261,7 @@ function walkTree(root: Element, options: LinearizeOptions, heuristics: boolean)
       fields: [], noHeading: 0, inTable: 0, inWidget: 0,
     };
   }
+  if (stream) walk.stream = { events: [], current: undefined, open: [], awaiting: [], muted: 0, last: "" };
   emitElement(root, walk, false);
   flushText(walk);
   return walk;
@@ -250,6 +281,7 @@ function emitElement(el: Element, walk: Walk, textConsumed: boolean): void {
     const before = walk.out.length;
     flushText(walk); // a line break ends the current text run
     if (walk.mm && walk.out.length > before) walk.mm.brEnded.add(walk.out.length - 1);
+    walk.stream?.events.push({ type: "break" });
     return;
   }
   if (tag === "slot") {
@@ -261,14 +293,64 @@ function emitElement(el: Element, walk: Walk, textConsumed: boolean): void {
   const role = resolveRole(el, walk.ctx);
   const live = liveRegionOf(el, role);
 
+  // A decorative image (alt="") is not in the reading order, so it is not in the stream either.
+  const event = walk.stream && !(role === "presentation" && tag === "img") ? enterStream(el, tag, role, walk) : undefined;
+
   if (tag === "iframe" && role !== null) {
     emitFrame(el, role, walk, live);
-    return;
+  } else {
+    const entry = walk.mm ? enterElement(el, tag, role, live, walk) : undefined;
+    emitByRole(el, tag, role, live, walk, textConsumed);
+    if (entry) leaveElement(entry, walk);
   }
+  if (event) leaveStream(event, walk);
+}
 
-  const entry = walk.mm ? enterElement(el, tag, role, live, walk) : undefined;
-  emitByRole(el, tag, role, live, walk, textConsumed);
-  if (entry) leaveElement(entry, walk);
+/** Add the element's enter event to the stream. Its node index is noted when its node is pushed. */
+function enterStream(el: Element, tag: string, role: string | null, walk: Walk): ElementEvent {
+  const stream = walk.stream!;
+  const svgText = el.namespaceURI === SVG_NS && tag === "text";
+  const event: ElementEvent = {
+    type: "enter",
+    el,
+    tag,
+    role,
+    node: -1,
+    display: svgText ? "block" : walk.ctx.styleOf(el)?.display || (BLOCK_TAGS.has(tag) ? "block" : "inline"),
+    parentDisplay: layoutParentDisplay(el, walk),
+    blockTag: BLOCK_TAGS.has(tag),
+  };
+  stream.events.push(event);
+  stream.current = event;
+  return event;
+}
+
+function leaveStream(enter: ElementEvent, walk: Walk): void {
+  const stream = walk.stream!;
+  if (stream.current === enter) stream.current = undefined;
+  if (enter.node >= 0) stream.open.pop();
+  stream.events.push({ ...enter, type: "exit" });
+}
+
+/** The node just pushed belongs to the element being emitted: record its index in the stream. */
+function noteStreamNode(walk: Walk): void {
+  const stream = walk.stream;
+  if (!stream?.current) return;
+  stream.current.node = walk.out.length - 1;
+  stream.open.push(stream.current.node);
+  stream.current = undefined;
+}
+
+/** Add a piece of text to the stream, in its shown case. `consumed` text is part of a name. */
+function streamText(walk: Walk, text: string, holder: Element, consumed: boolean): void {
+  const stream = walk.stream!;
+  if (stream.muted > 0 || text === "") return;
+  const kind = /\S/.test(text) ? caseOf(walk.ctx.styleOf(holder)) : null;
+  if (kind) text = applyCase(text, kind, langOf(holder), stream.last);
+  stream.last = text.slice(-1);
+  const event: TextEvent = { type: "text", text, holder, node: consumed ? (stream.open[stream.open.length - 1] ?? -1) : -1 };
+  stream.events.push(event);
+  if (!consumed) stream.awaiting.push(event);
 }
 
 function emitByRole(
@@ -291,6 +373,7 @@ function emitByRole(
   if (transparent && live) {
     flushText(walk);
     walk.out.push(buildNode(el, role ?? "generic", tag, walk, live));
+    noteStreamNode(walk);
     walkChildren(el, walk, textConsumed);
     flushText(walk);
     return;
@@ -305,7 +388,9 @@ function emitByRole(
     // it. Chrome (row 8) drops the text of a label for a checkbox or radio from its tree and
     // reads it only as the control's name.
     const hideLabel = walk.ctx.rules.hideToggleLabelText && tag === "label" && labelsToggle(el);
+    if (hideLabel && walk.stream) walk.stream.muted++;
     walkChildren(el, walk, textConsumed || hideLabel);
+    if (hideLabel && walk.stream) walk.stream.muted--;
     if (block) flushText(walk);
     return;
   }
@@ -313,6 +398,7 @@ function emitByRole(
   flushText(walk);
   const node = buildNode(el, role, tag, walk, live);
   walk.out.push(node);
+  noteStreamNode(walk);
   if (walk.mm) noteField(el, tag, role, node, walk);
 
   const consumesText = takesNameFromContent(role, walk.ctx.rules);
@@ -385,6 +471,7 @@ function emitFrame(iframe: Element, role: string, walk: Walk, live: LiveRegion |
   const doc = frameDocument(iframe);
   if (!doc) node.flags = { ...node.flags, unreachable: true };
   walk.out.push(node);
+  noteStreamNode(walk);
   if (doc?.body) emitElement(doc.body, walk, false);
   flushText(walk);
   walk.frame = outer;
@@ -422,6 +509,7 @@ function walkChildren(el: Element, walk: Walk, textConsumed: boolean): void {
   for (const child of composedChildren(el, walk.options)) {
     if (child.nodeType === TEXT_NODE) {
       if (!textConsumed) appendText(walk, child.textContent ?? "", el);
+      if (walk.stream) streamText(walk, child.textContent ?? "", el, textConsumed);
       continue;
     }
     if (child.nodeType !== ELEMENT_NODE) continue;
@@ -455,10 +543,12 @@ function composedChildren(el: Element, options: LinearizeOptions): Node[] {
 function flushText(walk: Walk): void {
   const text = collapseWhitespace(walk.pending);
   walk.pending = "";
+  const awaiting = walk.stream?.awaiting.splice(0) ?? [];
   if (!text) return;
   const node: InterpretationNode = { role: "text", name: text };
   if (walk.frame !== undefined) node.ref = { tag: "#text", frame: walk.frame };
   walk.out.push(node);
+  for (const event of awaiting) event.node = walk.out.length - 1;
   if (walk.mm) noteRun(walk.mm, walk.out.length - 1);
 }
 
