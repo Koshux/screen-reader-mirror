@@ -51,6 +51,14 @@ from NVDA's announcements alone. The words-only list stays, one choice away.
 - **AC-6** A button or control announced with no name, and an image announced with no alt, carry
   a visible flag ("no name", "no alt").
 
+- **AC-7** (added 2026-11-30, from the operator's first use) The live view's controls (pairing
+  code, Connect, Pause, Clear, the view choice) stay in view while the list grows. New lines
+  bring the newest line into view only while "Keep the newest line in view" is ticked and the
+  reader is at the end of the list; after scrolling back, the view stays where it is.
+- **AC-8** (added 2026-11-30) "Open in a full tab" opens the live view in a browser tab, wide,
+  with the set-up text hidden. A connected panel hands its pairing code to the tab, between the
+  extension's own pages and in memory only, and stops listing, so there is one list at a time.
+
 ## 3. Design
 
 - `packages/extension/src/mirror.ts`: `mirrorPieces(parts)`, `depthFor`, `depthAfter`, and the
@@ -117,6 +125,7 @@ shows, in memory only. No new permission.
 | AC-4 | unknown words; every recorded line keeps every page word | unit, DOM | same |
 | AC-5 | no interactive or semantic element in a row; markup in speech stays text | DOM | same |
 | AC-6 | "no name" and "no alt" flags | DOM | same |
+| AC-7, AC-8 | the bar holds the controls and is sticky (page test); Pause in view after 60 lines, scroll kept after scrolling back, the tab takes over the connection (real browser) | DOM; manual end to end | `manifest.test.ts`; the log |
 
 ## 9. Risks & rollback
 

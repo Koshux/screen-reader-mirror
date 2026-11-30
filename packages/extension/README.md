@@ -82,6 +82,10 @@ What to know before you use it:
   what has been spoken so far, in the order it was spoken, so it is not the whole page. It
   knows NVDA's English words with default settings; anything else is shown as plain text, never
   dropped. **Words only** shows the plain list.
+- The controls stay at the top while the list grows. Untick **Keep the newest line in view**,
+  or just scroll back, to read earlier lines without being pulled down.
+- **Open in a full tab** moves the live view into a browser tab of its own, with room to read
+  the drawing as a page. Put that tab in a second window beside the page you are testing.
 - **Pause** stops the list while you work in another program. What NVDA says while paused is
   dropped, not held back; **Resume** carries on from that moment.
 - The words stay in the panel, in memory, and are gone when it closes. The helper saves nothing.

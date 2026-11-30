@@ -97,6 +97,12 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("input#pairing")?.getAttribute("autocomplete")).toBe("off");
     expect(document.querySelector("button#connect")?.textContent).toBe("Connect");
     expect(document.querySelector("button#clear")).not.toBeNull();
+    // The controls sit in a bar that stays in view, with the follow switch and the full-tab button.
+    for (const id of ["pairing", "connect", "pause", "clear", "follow", "popout"]) {
+      expect(document.querySelector(`#live-bar #${id}`), id).not.toBeNull();
+    }
+    expect((document.querySelector("input#follow") as HTMLInputElement).checked).toBe(true);
+    expect(readFileSync(join(root, "public", "panel.css"), "utf8")).toMatch(/\.bar\s*\{[^}]*position:\s*sticky/);
     // Pause cannot be used before there is a connection (SPEC-010 AC-9).
     expect(document.querySelector("button#pause")?.textContent).toBe("Pause");
     expect(document.querySelector("button#pause")?.hasAttribute("disabled")).toBe(true);

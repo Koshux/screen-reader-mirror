@@ -26,9 +26,14 @@ export interface ActionApi {
 
 export interface ChromeApi extends ActionApi {
   scripting: ScriptingApi;
-  tabs: { query(query: { active: boolean; currentWindow: boolean }): Promise<ChromeTab[]> };
+  tabs: {
+    query(query: { active: boolean; currentWindow: boolean }): Promise<ChromeTab[]>;
+    /** Opening one of the extension's own pages needs no permission. */
+    create(properties: { url: string }): Promise<ChromeTab>;
+  };
   runtime: ActionApi["runtime"] & {
     onMessage: { addListener(listener: (message: unknown) => void): void };
+    getURL(path: string): string;
   };
 }
 
