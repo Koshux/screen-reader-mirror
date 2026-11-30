@@ -78,7 +78,8 @@ What to know before you use it:
 - **Page, re-built from its words** (the default) builds a plain HTML page from what NVDA
   says: a heading it announced becomes a real heading, a link a link, a list a list, a button a
   button, a field a field with its value, an image with no alt a dashed box marked "no alt".
-  It looks like the page with its CSS removed. It cannot be clicked, and a screen reader does
+  It is shown in the panel's own look: large headings, underlined links, outlined buttons. It
+  cannot be clicked, and a screen reader does
   not read it (the same content is in **Words only**). It is built from NVDA's words alone ([SPEC-011](../../docs/specs/SPEC-011-live-mirror-drawing.md)). It shows only
   what has been spoken so far, in the order it was spoken, so it is not the whole page. It
   knows NVDA's English words with default settings; anything else is shown as plain text, never

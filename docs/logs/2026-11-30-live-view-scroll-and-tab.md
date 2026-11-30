@@ -61,6 +61,15 @@ links "(no text)", and said "I expected an html output", "still premature for de
   staying text. Seen in headless Edge: a white, unstyled page with a real `h1`, links, a list,
   an input, a check box, a select, an empty button flagged "no name".
 
+## Third round: the look (operator)
+
+Shown the white, unstyled page, the operator said they had liked the styled version, and named
+the real problem: a page re-built on a new background is not familiar, so it does not feel like
+a mirror of what they see. The styled look is restored on the real HTML (styles only; the
+elements stay real and `inert`). Asked how to bring the context back, they chose both: the
+element NVDA is reading outlined on the real page with NVDA's words beside it, first; then the
+re-built copy in the site's own colours and fonts. Both are the next spec (SPEC-012, revised).
+
 ## Self code review
 
 Stage 5.5, 2026-11-30. HIGH: none. LOW, kept: the set-up text in the full tab is hidden with

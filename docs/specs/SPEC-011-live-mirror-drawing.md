@@ -52,8 +52,9 @@ from NVDA's announcements alone. The words-only list stays, one choice away.
   a list a `ul` with one `li` per line read inside it, a button a `button`, a field an `input`,
   `select`, or `textarea` holding its value, a check box an `input`, a landmark a `header`,
   `nav`, `main`, `aside`, or `footer`, a region a `section`, a group a `fieldset`. Containers
-  nest as NVDA enters them and close where it says "out of ...". The panel's own styles are
-  undone inside it, so it looks like the page with its CSS removed. Its container is `inert`:
+  nest as NVDA enters them and close where it says "out of ...". It is shown in the panel's own look (large
+  headings, underlined links, outlined controls), which the operator preferred to a white,
+  unstyled page: a re-built page on an unfamiliar background does not read as a mirror. Its container is `inert`:
   nothing in it can be focused or clicked, and a screen reader does not read it, so NVDA cannot
   feed the view its own output. The words list is the accessible form of the same content.
   Page text is set as text, never parsed as HTML. It is not a live region (SPEC-010 AC-6).
