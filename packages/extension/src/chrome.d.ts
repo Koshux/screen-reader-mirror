@@ -30,6 +30,8 @@ export interface ChromeApi extends ActionApi {
     query(query: { active: boolean; currentWindow: boolean }): Promise<ChromeTab[]>;
     /** Opening one of the extension's own pages needs no permission. */
     create(properties: { url: string }): Promise<ChromeTab>;
+    /** Fires without the "tabs" permission; it carries ids only, never an address or a title. */
+    onActivated?: { addListener(listener: (info: { tabId: number; windowId: number }) => void): void };
   };
   runtime: ActionApi["runtime"] & {
     onMessage: { addListener(listener: (message: unknown) => void): void };

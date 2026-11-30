@@ -3,7 +3,8 @@
  * service worker asks, and reads the last tab again when the mode changes.
  */
 import type { Mode, ReadMessage } from "./messages";
-import { readTab, type ReadResult } from "./read";
+import { highlightTab, readTab, type ReadResult } from "./read";
+import { actionFor, followingText, nextRequest, tallyAfter, type Following, type Tally } from "./follow";
 import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
 import { listen, parsePairing, type LiveEnd } from "./live";
 import { mirrorPieces } from "./mirror";
@@ -35,6 +36,8 @@ const mirrorHint = document.getElementById("mirror-hint")!;
 const liveViewChoices = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="live-view"]'));
 const followBox = document.getElementById("follow") as HTMLInputElement;
 const popoutButton = document.getElementById("popout") as HTMLButtonElement;
+const outlineBox = document.getElementById("outline") as HTMLInputElement;
+const outlineState = document.getElementById("outline-state")!;
 /** This page opened in a tab of its own, for room: it shows the live view only. */
 const WIDE = location.hash === "#live";
 /** How extension pages hand the pairing code to each other. In memory only, never stored. */
@@ -126,9 +129,78 @@ function show(result: ReadResult, mode: Mode): void {
   status.textContent = spoken ? spokenSummaryText(result.interpretation, spoken) : summaryText(result.interpretation, mode);
 }
 
+// The highlight on the real page (SPEC-012): the tab is read once for the lines NVDA is expected
+// to say, each thing NVDA says is matched to one, and the tab outlines that line's element.
+const OUTLINE_IDLE = "No page read yet. To outline what NVDA reads, press the Screen Reader Mirror icon in the toolbar while your page is in front.";
+const OUTLINE_REFUSED = "The page cannot be outlined yet. Press the Screen Reader Mirror icon in the toolbar while your page is in front.";
+/** The tab that was read, its lines, and where NVDA is in them. */
+let following: (Following & { tabId: number }) | undefined;
+/** How much of what NVDA has said since the read belongs to the page. */
+let tally: Tally = { matched: 0, unmatched: 0, missesInARow: 0 };
+let lastReread = 0;
+/** Counts requests, so an answer that arrives after a newer request is dropped. */
+let outlineTurn = 0;
+
+/** Read the tab for its expected lines, and say under the bar how that went. */
+async function readForOutline(tabId: number): Promise<boolean> {
+  // Another tab was being followed: its outline goes, so two pages never show one at once.
+  if (following && following.tabId !== tabId) clearOutline();
+  const result = await readTab(chrome.scripting, tabId, "nvda");
+  if (!outlineBox.checked || currentView() !== "live") return false;
+  if (result.status !== "ok" || !result.spoken) {
+    following = undefined;
+    outlineState.textContent = result.status === "failed" ? `The page could not be read. The engine reported: ${result.error}` : OUTLINE_REFUSED;
+    return false;
+  }
+  const lines = result.spoken.lines;
+  if (following?.tabId !== tabId) tally = { matched: 0, unmatched: 0, missesInARow: 0 };
+  following = { tabId, lines, position: -1 };
+  outlineState.textContent = followingText(lines.length, tally);
+  return true;
+}
+
+/** Remove the highlight from the page. The tab forgets the page's nodes, and is read again when needed. */
+function clearOutline(): void {
+  outlineTurn++;
+  if (!following) return;
+  following.position = -1;
+  lastReread = 0; // the tab forgets its nodes, so the next line may read it again at once
+  void highlightTab(chrome.scripting, following.tabId, null);
+}
+
+/** NVDA said something: outline the line it belongs to, or dim the outline when it belongs to none. */
+async function outline(said: string): Promise<void> {
+  const now = following;
+  if (!now) return;
+  const turn = ++outlineTurn;
+  const step = nextRequest(now, said);
+  now.position = step.position;
+  // The count is shown, not announced: this element is not a live region.
+  tally = tallyAfter(tally, step.request !== "dim");
+  outlineState.textContent = followingText(now.lines.length, tally);
+  const answer = await highlightTab(chrome.scripting, now.tabId, step.request);
+  if (turn !== outlineTurn) return;
+  const action = actionFor(answer, Date.now(), lastReread);
+  if (action === "stop") {
+    following = undefined;
+    outlineState.textContent = OUTLINE_REFUSED;
+  } else if (action === "reread") {
+    // The page is not the one that was read: read it again and try these words once more.
+    lastReread = Date.now();
+    if (!(await readForOutline(now.tabId)) || turn !== outlineTurn || !following) return;
+    const again = nextRequest(following, said);
+    following.position = again.position;
+    if (again.request !== "dim") void highlightTab(chrome.scripting, following.tabId, again.request);
+  }
+}
+
 async function read(tabId: number): Promise<void> {
   lastTab = tabId;
-  if (currentView() === "live") return; // the live view does not read the tab
+  if (currentView() === "live") {
+    // The live view lists NVDA's words; the tab is read only to outline them on the page.
+    if (outlineBox.checked) void readForOutline(tabId);
+    return;
+  }
   const mine = ++latest;
   const mode = currentMode();
   const result = await readTab(chrome.scripting, tabId, mode);
@@ -149,6 +221,7 @@ function setPaused(next: boolean): void {
 }
 
 function disconnect(): void {
+  clearOutline();
   connection?.abort();
   connection = undefined;
   clearTimeout(quietTimer);
@@ -194,6 +267,7 @@ async function connect(): Promise<void> {
         // Bring the controls to the top and start following from here.
         document.getElementById("live-bar")?.scrollIntoView({ block: "start" });
         pinned = true;
+        if (outlineBox.checked && !following && lastTab !== undefined) void readForOutline(lastTab);
         watchQuiet();
       },
       onSpeech(parts) {
@@ -209,6 +283,7 @@ async function connect(): Promise<void> {
         // Follow the newest line only when asked to, and only when the reader is already at
         // the end: scrolling back to read is never undone by the next line.
         if (followBox.checked && pinned) window.scrollTo(0, document.documentElement.scrollHeight);
+        if (outlineBox.checked) void outline(utteranceText(parts));
         watchQuiet();
       },
       onRestart() {
@@ -232,6 +307,7 @@ function showView(view: View): void {
     caveat.hidden = true;
     unrecorded.hidden = true;
     status.textContent = LIVE_IDLE;
+    if (!following) outlineState.textContent = outlineBox.checked ? OUTLINE_IDLE : "";
   } else {
     disconnect();
   }
@@ -251,6 +327,17 @@ pairingInput.addEventListener("keydown", (event) => {
 clearButton.addEventListener("click", () => {
   transcript.replaceChildren();
   page.clear();
+  clearOutline();
+});
+outlineBox.addEventListener("change", () => {
+  if (outlineBox.checked) {
+    outlineState.textContent = OUTLINE_IDLE;
+    if (lastTab !== undefined) void readForOutline(lastTab);
+  } else {
+    clearOutline();
+    following = undefined;
+    outlineState.textContent = "";
+  }
 });
 for (const choice of liveViewChoices) {
   choice.addEventListener("change", () => {
@@ -263,6 +350,7 @@ for (const choice of liveViewChoices) {
 pauseButton.addEventListener("click", () => {
   if (!connection) return;
   setPaused(!paused);
+  if (paused) clearOutline();
   status.textContent = paused ? LIVE_PAUSED : connectedText;
   watchQuiet();
 });
@@ -306,6 +394,22 @@ chrome.runtime.onMessage.addListener((message) => {
   const m = message as Partial<ReadMessage> | null;
   if (m?.type === "read" && typeof m.tabId === "number") void read(m.tabId);
 });
+
+// Another tab came to the front: follow it, if the browser lets us read it. A tab is readable
+// once the toolbar icon has been pressed on it; otherwise the line under the bar says to press it.
+// The full tab view stays with the page it was given, since it may sit in a window of its own.
+if (!WIDE) {
+  chrome.tabs.onActivated?.addListener(() => {
+    void chrome.tabs.query({ active: true, currentWindow: true }).then(
+      ([tab]) => {
+        if (tab?.id === undefined || tab.id === lastTab) return;
+        lastTab = tab.id;
+        if (currentView() === "live" && outlineBox.checked) void readForOutline(tab.id);
+      },
+      () => {},
+    );
+  });
+}
 
 void chrome.tabs.query({ active: true, currentWindow: true }).then(
   ([tab]) => {

@@ -38,7 +38,7 @@ body.wide .page-html h2 { font-size: 25px; }
 body.wide .page-html h3 { font-size: 20px; }
 body.wide #popout { display: none; }
 /* In the full tab the set-up text makes way for the drawing; the controls stay. */
-body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint) { display: none; }
+body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state) { display: none; }
 .views { border: 1px solid var(--line); margin: 8px 0; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .views legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
 /* The re-built page (SPEC-011): real HTML from NVDA's words, in the panel's own look. Landmarks

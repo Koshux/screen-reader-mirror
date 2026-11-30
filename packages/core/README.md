@@ -335,6 +335,12 @@ interface LinearizeOptions {
   getShadowRoot?: (host: Element) => ShadowRoot | null | undefined;
   /** Read the page as Chrome does where it differs from the W3C specifications. */
   browser?: "chrome";
+  /**
+   * Called as each node is added, with its index in the returned list and the DOM nodes it
+   * came from: the element, or the Text nodes of a text run. For a host that holds the DOM
+   * and wants to point at a node on the page. The returned nodes stay plain data.
+   */
+  onNode?: (index: number, sources: readonly Node[]) => void;
 }
 ```
 

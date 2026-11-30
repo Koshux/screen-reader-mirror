@@ -98,7 +98,7 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("button#connect")?.textContent).toBe("Connect");
     expect(document.querySelector("button#clear")).not.toBeNull();
     // The controls sit in a bar that stays in view, with the follow switch and the full-tab button.
-    for (const id of ["pairing", "connect", "pause", "clear", "follow", "popout"]) {
+    for (const id of ["pairing", "connect", "pause", "clear", "follow", "popout", "outline"]) {
       expect(document.querySelector(`#live-bar #${id}`), id).not.toBeNull();
     }
     expect((document.querySelector("input#follow") as HTMLInputElement).checked).toBe(true);
@@ -106,6 +106,18 @@ describe("the panel page (AC-9)", () => {
     // Pause cannot be used before there is a connection (SPEC-010 AC-9).
     expect(document.querySelector("button#pause")?.textContent).toBe("Pause");
     expect(document.querySelector("button#pause")?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("has the on-page outline switch, on at first, and a state line that is not announced (SPEC-012 AC-11)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const box = document.querySelector("input#outline") as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(box.closest("label")?.textContent?.trim()).toBe("Outline on the page what NVDA is reading");
+    const state = document.querySelector("p#outline-state")!;
+    for (let el: Element | null = state; el; el = el.parentElement) {
+      expect(el.hasAttribute("aria-live"), el.tagName).toBe(false);
+      expect(["status", "alert", "log", "marquee", "timer"]).not.toContain(el.getAttribute("role"));
+    }
   });
 
   it("keeps the re-built page out of reach of focus and of screen readers (SPEC-011 AC-5)", () => {
