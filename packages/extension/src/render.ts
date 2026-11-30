@@ -5,6 +5,7 @@
  */
 import type { Interpretation, InterpretationNode, Mismatch } from "screen-reader-mirror";
 import type { Mode, SpokenLines } from "./messages";
+import type { Piece } from "./mirror";
 
 export const MODE_LABELS: Readonly<Record<Mode, string>> = { w3c: "W3C specifications", chrome: "Chrome", nvda: "NVDA (in Chrome)" };
 
@@ -164,6 +165,83 @@ export function renderUtterance(doc: Document, parts: readonly string[]): HTMLLI
   const li = doc.createElement("li");
   li.append(span(doc, "spoken", utteranceText(parts)));
   return li;
+}
+
+/**
+ * One row of the mirror drawing (SPEC-011): what the screen reader said, drawn as the thing it
+ * described. A heading is drawn as a heading, a button as a button, a link as a link. Nothing
+ * here is a real control: the row holds text only, set as text, and cannot be focused, so a
+ * screen reader reading the panel is not handed a second, fake page.
+ */
+export function renderMirrorRow(doc: Document, pieces: readonly Piece[], depth: number): HTMLLIElement {
+  const li = doc.createElement("li");
+  li.className = "m-row";
+  if (depth > 0) li.style.setProperty("--depth", String(Math.min(depth, 8)));
+  for (const piece of pieces) li.append(drawPiece(doc, piece));
+  return li;
+}
+
+function drawPiece(doc: Document, piece: Piece): HTMLElement {
+  switch (piece.kind) {
+    case "landmark":
+      return box(doc, "m-landmark", [piece.name, `${piece.label} landmark`].filter(Boolean).join(", "));
+    case "enter":
+      return box(doc, "m-enter", [piece.name, piece.label, piece.detail].filter(Boolean).join(", "));
+    case "exit":
+      return box(doc, "m-exit", `end of ${piece.label}`);
+    case "heading": {
+      const el = box(doc, "m-heading", "");
+      el.dataset.level = String(piece.level);
+      for (const inner of piece.content) el.append(drawPiece(doc, inner));
+      el.append(tag(doc, piece.level > 0 ? `heading ${piece.level}` : "heading"));
+      return el;
+    }
+    case "link": {
+      const el = box(doc, "m-link", "");
+      el.append(span(doc, "m-link-text", piece.text || "(no text)"), tag(doc, ["link", ...piece.states].join(", ")));
+      return el;
+    }
+    case "button": {
+      const el = box(doc, "m-control", "");
+      el.append(span(doc, "m-chip", piece.text || "(no name)"), tag(doc, [piece.label, ...piece.states].join(", ")));
+      if (piece.text === "") el.append(span(doc, "m-flag", "no name"));
+      return el;
+    }
+    case "image": {
+      const el = box(doc, "m-control", "");
+      el.append(span(doc, piece.missing ? "m-chip m-dashed" : "m-chip m-image", piece.missing ? "image, no alt" : piece.text || "(no name)"), tag(doc, "graphic"));
+      if (piece.missing) el.append(span(doc, "m-flag", "no alt"));
+      return el;
+    }
+    case "field": {
+      const el = box(doc, "m-control", "");
+      if (piece.name) el.append(span(doc, "m-label", piece.name));
+      el.append(span(doc, "m-input", piece.value), tag(doc, [piece.label, ...piece.states].join(", ")));
+      return el;
+    }
+    case "toggle": {
+      const el = box(doc, "m-control", "");
+      const mark = piece.checked === null ? "[-]" : piece.checked ? "[x]" : "[ ]";
+      const state = piece.checked === null ? "half checked" : piece.checked ? "checked" : "not checked";
+      el.append(span(doc, "m-check", mark), span(doc, "m-label", piece.text || "(no name)"), tag(doc, [piece.label, state, ...piece.states].join(", ")));
+      return el;
+    }
+    case "separator":
+      return box(doc, "m-separator", "separator");
+    case "note":
+      return tag(doc, piece.text);
+    case "text":
+      return span(doc, "m-text", piece.text);
+  }
+}
+
+function box(doc: Document, className: string, text: string): HTMLSpanElement {
+  return span(doc, className, text);
+}
+
+/** The small grey word that says what a drawn thing is. */
+function tag(doc: Document, text: string): HTMLSpanElement {
+  return span(doc, "m-tag", text);
 }
 
 /** The parts as one string: blank parts dropped, each trimmed, joined by a single space. */

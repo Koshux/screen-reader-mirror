@@ -4,8 +4,9 @@
  */
 import type { Mode, ReadMessage } from "./messages";
 import { readTab, type ReadResult } from "./read";
-import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
+import { renderLines, renderMirrorRow, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
 import { listen, parsePairing, type LiveEnd } from "./live";
+import { depthAfter, depthFor, mirrorPieces } from "./mirror";
 
 const MODE_KEY = "mode";
 const REFUSED =
@@ -28,6 +29,11 @@ const pairingInput = document.getElementById("pairing") as HTMLInputElement;
 const connectButton = document.getElementById("connect") as HTMLButtonElement;
 const clearButton = document.getElementById("clear") as HTMLButtonElement;
 const pauseButton = document.getElementById("pause") as HTMLButtonElement;
+const mirror = document.getElementById("mirror")!;
+const mirrorHint = document.getElementById("mirror-hint")!;
+const liveViewChoices = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="live-view"]'));
+/** How deep in lists and regions the mirror drawing is, from what NVDA has said so far. */
+let mirrorDepth = 0;
 
 /** What the panel shows: a reading of the tab in one of the modes, or NVDA's live speech. */
 type View = Mode | "live";
@@ -168,10 +174,16 @@ async function connect(): Promise<void> {
       onSpeech(parts) {
         // Paused: dropped, not held back. What NVDA says elsewhere never reaches the list.
         if (paused || utteranceText(parts) === "") return;
+        // Both lists are kept, so switching between them loses nothing.
         const item = renderUtterance(document, parts);
         transcript.append(item);
+        const pieces = mirrorPieces(parts);
+        const drawn = renderMirrorRow(document, pieces, depthFor(mirrorDepth, pieces));
+        mirrorDepth = depthAfter(mirrorDepth, pieces);
+        mirror.append(drawn);
         while (transcript.childElementCount > MAX_TRANSCRIPT) transcript.firstElementChild?.remove();
-        item.scrollIntoView({ block: "nearest" });
+        while (mirror.childElementCount > MAX_TRANSCRIPT) mirror.firstElementChild?.remove();
+        (mirror.hidden ? item : drawn).scrollIntoView({ block: "nearest" });
         watchQuiet();
       },
       onRestart() {
@@ -211,7 +223,19 @@ connectButton.addEventListener("click", () => {
 pairingInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !connection) void connect();
 });
-clearButton.addEventListener("click", () => transcript.replaceChildren());
+clearButton.addEventListener("click", () => {
+  transcript.replaceChildren();
+  mirror.replaceChildren();
+  mirrorDepth = 0;
+});
+for (const choice of liveViewChoices) {
+  choice.addEventListener("change", () => {
+    const words = liveViewChoices.find((c) => c.checked)?.value === "words";
+    mirror.hidden = words;
+    mirrorHint.hidden = words;
+    transcript.hidden = !words;
+  });
+}
 pauseButton.addEventListener("click", () => {
   if (!connection) return;
   setPaused(!paused);

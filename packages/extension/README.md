@@ -75,6 +75,13 @@ What to know before you use it:
 - At the Input/output level, NVDA itself writes your key presses to its log file on your disk
   (`%TEMP%\nvda.log`). The helper never sends or shows them, but the file holds them until NVDA
   restarts twice. Switch the level back when you are done.
+- **Mirror, drawn from its words** (the default) draws each thing NVDA says as what it
+  described: a landmark as a labelled rule, a heading as a heading, a link as a link, a button
+  as a button, an image with no alt as a dashed box marked "no alt". It is built from NVDA's
+  words alone ([SPEC-011](../../docs/specs/SPEC-011-live-mirror-drawing.md)). It shows only
+  what has been spoken so far, in the order it was spoken, so it is not the whole page. It
+  knows NVDA's English words with default settings; anything else is shown as plain text, never
+  dropped. **Words only** shows the plain list.
 - **Pause** stops the list while you work in another program. What NVDA says while paused is
   dropped, not held back; **Resume** carries on from that moment.
 - The words stay in the panel, in memory, and are gone when it closes. The helper saves nothing.
