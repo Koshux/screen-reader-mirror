@@ -147,6 +147,19 @@ list of parts; NVDA speaks them in order. Words in quotes are NVDA's own.
 | R23 | A flex container does not start a line of its own, and its items are joined with nothing between them. Two flex rows in a row are read as one line. This is one sample, and it matches the operator's earlier report from a real site ("OPENING SOONHOURS TO BE ANNOUNCED"). It is implemented for `display: flex` and `inline-flex` only; grid is not recorded and is left as blocks. | 23 |
 | R24 | Text follows CSS `text-transform` (SPEC-008). | 11 to 13, 22 |
 
+**Rules from a real page** (the operator's recording of the same NVDA and Chrome on their own
+public site, 2026-11-30, about 66 lines by Down Arrow; the log was read and compared, not committed)
+
+| # | Rule | Seen as |
+|---|---|---|
+| R25 | White space collapses as the page shows it: none at the start or end of a block box, a flex item included, and one space where the text before a link already ended in one. | "Emailname@example.com" for two flex items in a link; "Experience" for a flex heading; "page. ", "link", "Privacy" |
+| R26 | A region named through `aria-labelledby` by an element inside it says "region" without the name; the element is read as content. | "region", "heading", "level 2", "Cookies & analytics" |
+| R27 | A link whose address is the page's own, with no fragment, is "same page" too. | "same page", "link", "current page" for the home link on the home page |
+
+Also seen there and not modelled: "visited" before a link (the page cannot tell), and a polite
+live region's announcement arriving in place of a line while reading (timing, not content).
+Before these fixes six lines differed; every other line of the run matched the model.
+
 **What the recording does not cover, so `speak()` does not claim**
 
 Tables, frames, `aria-describedby`, `aria-roledescription`, `aria-level` beyond a heading,

@@ -119,6 +119,42 @@ describe("each group of rules against its stretch of the recording (AC-3)", () =
   });
 });
 
+/**
+ * Rules R25 to R27, from the operator's recording of NVDA 2026.3.1 in Chrome on a real page
+ * (2026-11-30). The markup below copies that page's patterns; the expected parts are what NVDA
+ * said for them.
+ */
+describe("rules from a real page (R25 to R27)", () => {
+  const parts = (html: string) => fragment(html).lines.map((line) => line.parts);
+
+  it("drops white space at the edges of a flex item and of a link (R25)", () => {
+    const flex = `<style>.f { display: inline-flex; } .f span { display: block; }</style>`;
+    expect(parts(`${flex}<p><a class="f" href="https://example.com/m"><span> Email </span> <span> me@example.com </span></a></p>`)).toEqual([
+      ["link", "Emailme@example.com"],
+    ]);
+    expect(parts(`${flex}<h2 class="f"><span aria-hidden="true"></span> Experience </h2>`)).toEqual([["heading", "level 2", "Experience"]]);
+    expect(parts(`<p>Read more on our page. <a href="https://example.com/p"> Privacy </a></p>`)).toEqual([
+      ["Read more on our page. ", "link", "Privacy"],
+    ]);
+  });
+
+  it("does not say a region's name twice when a heading inside it is the name (R26)", () => {
+    expect(parts(`<aside role="region" aria-labelledby="t"><h2 id="t">Cookies</h2><p>We ask first.</p></aside><p>After</p>`)).toEqual([
+      ["region", "heading", "level 2", "Cookies"],
+      ["We ask first."],
+      ["out of region", "After"],
+    ]);
+    // Named from outside itself, the name is said.
+    expect(parts(`<p id="o">Outside</p><section aria-labelledby="o"><p>In</p></section>`)[1]).toEqual(["Outside", "region", "In"]);
+  });
+
+  it("calls a link to the page itself a same page link, with or without a fragment (R27)", () => {
+    const here = document.location.pathname;
+    expect(parts(`<p><a href="${here}" aria-current="page">Home</a></p>`)).toEqual([["same page", "link", "current page", "Home"]]);
+    expect(parts(`<p><a href="/somewhere-else">Away</a></p>`)).toEqual([["link", "Away"]]);
+  });
+});
+
 describe("what was not recorded (AC-3b)", () => {
   it("reads a table and tabs as their content and lists their roles", () => {
     const spoken = fragment(
