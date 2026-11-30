@@ -17,8 +17,9 @@ created: 2026-11-30
 > handoff's `MirrorView.dc.html` and `MirrorPanel.dc.html`, and the recording in core's
 > fixtures. Findings in §11. Process note: the parser and drawing were written the same
 > evening as this spec, alongside it and not after it; the log records that.
-> 1. The drawing holds no real heading, link, button, or field, or NVDA would read the panel as
->    a second page and the user could Tab into it.
+> 1. The re-built page is kept away from focus and from screen readers (`inert`), or NVDA would
+>    read the panel as a second page and feed the view its own output. The first version did
+>    this by drawing with text only; the operator expected real HTML, and `inert` allows it.
 > 2. A blank announcement is kept, since it is how NVDA marks an empty control.
 > 3. Unknown words are drawn as text, never dropped.
 
@@ -40,24 +41,41 @@ from NVDA's announcements alone. The words-only list stays, one choice away.
   "current page"), button (with its kind and states), image, image with no alt, field (name,
   states, value), check box and radio button (checked or not), separator, and plain text. It is
   checked against every kind of line in the recording of NVDA 2026.3.1.
-- **AC-3** What is inside a list, region, group, quote, or figure is indented, and "out of ..."
-  ends the indent. The indent never goes below zero, and a landmark starts again at the edge.
+- **AC-3** What is inside a list, region, group, quote, or figure is inside its element, and
+  "out of ..." closes it. An "out of ..." for something not open changes nothing, and a
+  landmark closes whatever is open.
 - **AC-4** Nothing is lost. An announcement that is not one of the words the parser knows is
   drawn as plain text in its place. For every line of the recording, every word of the page
   appears in the drawn row.
-- **AC-5** The drawing is text in styled boxes: no heading, link, button, or input element, no
-  role, nothing focusable. Page text is set as text, never parsed as HTML. It is not a live
-  region (SPEC-010 AC-6).
+- **AC-5** (rewritten 2026-11-30 after the operator's first use: "I expected an html output")
+  The re-built page is real HTML: a heading NVDA announced is an `h1` to `h6`, a link an `a`,
+  a list a `ul` with one `li` per line read inside it, a button a `button`, a field an `input`,
+  `select`, or `textarea` holding its value, a check box an `input`, a landmark a `header`,
+  `nav`, `main`, `aside`, or `footer`, a region a `section`, a group a `fieldset`. Containers
+  nest as NVDA enters them and close where it says "out of ...". It is shown in the panel's own look (large
+  headings, underlined links, outlined controls), which the operator preferred to a white,
+  unstyled page: a re-built page on an unfamiliar background does not read as a mirror. Its container is `inert`:
+  nothing in it can be focused or clicked, and a screen reader does not read it, so NVDA cannot
+  feed the view its own output. The words list is the accessible form of the same content.
+  Page text is set as text, never parsed as HTML. It is not a live region (SPEC-010 AC-6).
 - **AC-6** A button or control announced with no name, and an image announced with no alt, carry
   a visible flag ("no name", "no alt").
 
+- **AC-7** (added 2026-11-30, from the operator's first use) The live view's controls (pairing
+  code, Connect, Pause, Clear, the view choice) stay in view while the list grows. New lines
+  bring the newest line into view only while "Keep the newest line in view" is ticked and the
+  reader is at the end of the list; after scrolling back, the view stays where it is.
+- **AC-8** (added 2026-11-30) "Open in a full tab" opens the live view in a browser tab, wide,
+  with the set-up text hidden. A connected panel hands its pairing code to the tab, between the
+  extension's own pages and in memory only, and stops listing, so there is one list at a time.
+
 ## 3. Design
 
-- `packages/extension/src/mirror.ts`: `mirrorPieces(parts)`, `depthFor`, `depthAfter`, and the
-  `Piece` type. Pure. The words it knows are NVDA's English ones: those recorded for SPEC-009
+- `packages/extension/src/mirror.ts`: `mirrorPieces(parts)` and the `Piece` type. Pure. The words it knows are NVDA's English ones: those recorded for SPEC-009
   and those seen in the operator's logs. It is the reverse of core's `profiles/nvda.ts`, and
   shares no code with it: one writes NVDA's words from a page, the other reads them back.
-- `render.ts`: `renderMirrorRow(doc, pieces, depth)`.
+- `mirrorPage.ts`: `MirrorPage`, which builds the HTML: `add(pieces)` per utterance, with a
+  stack of the containers now open; `clear()`.
 - `panel.ts`, `panel.html`, `panel.css`: the choice, the second list, the styles. The shapes
   follow the handoff's `MirrorView.dc.html` (landmark label over a rule, heading with its role
   beside it, control as an outlined chip, image with no alt as a dashed box, link with "link"
@@ -81,7 +99,7 @@ How an utterance is read, in short:
 | File | Change |
 |---|---|
 | `packages/extension/src/mirror.ts` | new |
-| `packages/extension/src/render.ts` | `renderMirrorRow` |
+| `packages/extension/src/mirrorPage.ts` | new: the HTML builder |
 | `packages/extension/src/panel.ts`, `public/panel.html`, `public/panel.css` | the choice and the drawing |
 | `packages/extension/test/mirror.test.ts` | new |
 | `packages/extension/README.md` | the view, and what it does not claim |
@@ -115,8 +133,9 @@ shows, in memory only. No new permission.
 | AC-2 | each kind of line, from the recording | unit | `packages/extension/test/mirror.test.ts` |
 | AC-3 | nested lists; never below zero; a text area's "out of edit"; a landmark | unit | same |
 | AC-4 | unknown words; every recorded line keeps every page word | unit, DOM | same |
-| AC-5 | no interactive or semantic element in a row; markup in speech stays text | DOM | same |
+| AC-5 | real elements for each kind; nesting and closing; markup in speech stays text; the container is `inert` | DOM | same, `manifest.test.ts` |
 | AC-6 | "no name" and "no alt" flags | DOM | same |
+| AC-7, AC-8 | the bar holds the controls and is sticky (page test); Pause in view after 60 lines, scroll kept after scrolling back, the tab takes over the connection (real browser) | DOM; manual end to end | `manifest.test.ts`; the log |
 
 ## 9. Risks & rollback
 
@@ -136,9 +155,9 @@ shows, in memory only. No new permission.
 
 **HIGH, resolved**
 
-1. *A fake page for assistive technology.* Drawing with real `<h2>`, `<a>`, `<button>` would
-   make the panel announce and expose a second page, and feed NVDA's speech back into the view.
-   AC-5.
+1. *A fake page for assistive technology.* Real `<h2>`, `<a>`, `<button>` in the panel would
+   be announced and reachable, and would feed NVDA's speech back into the view. AC-5: the
+   container is `inert`.
 2. *The empty button.* Dropping blank announcements made "button", " ", "Item after..." draw a
    button named by the text after it. Blank announcements are kept and mean "empty".
 

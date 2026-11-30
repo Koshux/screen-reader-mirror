@@ -132,7 +132,9 @@ function parseMessage(line: string): Message | null {
   if (m.type === "hello") return { type: "hello", nvda: typeof m.nvda === "string" ? m.nvda.slice(0, 40) : null };
   if (m.type === "restart" || m.type === "ping") return { type: m.type };
   if (m.type === "speech" && Array.isArray(m.parts) && m.parts.every((part) => typeof part === "string")) {
-    return { type: "speech", parts: m.parts as string[] };
+    // NVDA does not speak an empty string; a sender that passes one on is tidied here. A
+    // string of one space is kept: it is what NVDA says for an empty control.
+    return { type: "speech", parts: (m.parts as string[]).filter((part) => part !== "") };
   }
   return null;
 }

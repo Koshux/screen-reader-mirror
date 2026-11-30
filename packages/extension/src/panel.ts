@@ -4,9 +4,10 @@
  */
 import type { Mode, ReadMessage } from "./messages";
 import { readTab, type ReadResult } from "./read";
-import { renderLines, renderMirrorRow, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
+import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
 import { listen, parsePairing, type LiveEnd } from "./live";
-import { depthAfter, depthFor, mirrorPieces } from "./mirror";
+import { mirrorPieces } from "./mirror";
+import { MirrorPage } from "./mirrorPage";
 
 const MODE_KEY = "mode";
 const REFUSED =
@@ -32,8 +33,28 @@ const pauseButton = document.getElementById("pause") as HTMLButtonElement;
 const mirror = document.getElementById("mirror")!;
 const mirrorHint = document.getElementById("mirror-hint")!;
 const liveViewChoices = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="live-view"]'));
-/** How deep in lists and regions the mirror drawing is, from what NVDA has said so far. */
-let mirrorDepth = 0;
+const followBox = document.getElementById("follow") as HTMLInputElement;
+const popoutButton = document.getElementById("popout") as HTMLButtonElement;
+/** This page opened in a tab of its own, for room: it shows the live view only. */
+const WIDE = location.hash === "#live";
+/** How extension pages hand the pairing code to each other. In memory only, never stored. */
+const HANDOVER = "screen-reader-mirror-live";
+/**
+ * True while the reader is at the end of the list. Scrolling back to read sets it false, and
+ * new lines then leave the view where it is; scrolling to the end again sets it true.
+ */
+let pinned = true;
+const atEnd = (): boolean => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80;
+window.addEventListener("scroll", () => {
+  pinned = atEnd();
+});
+followBox.addEventListener("change", () => {
+  pinned = followBox.checked;
+});
+/** The pairing code of the current connection, for a tab opened from this panel. */
+let currentPairing = "";
+/** The page re-built from what NVDA has said so far. */
+const page = new MirrorPage(mirror);
 
 /** What the panel shows: a reading of the tab in one of the modes, or NVDA's live speech. */
 type View = Mode | "live";
@@ -157,6 +178,7 @@ async function connect(): Promise<void> {
     return;
   }
   disconnect();
+  currentPairing = pairingInput.value;
   const mine = new AbortController();
   connection = mine;
   connectButton.textContent = "Disconnect";
@@ -169,6 +191,9 @@ async function connect(): Promise<void> {
         connectedText = `Connected${nvda ? ` to NVDA ${nvda}` : ""}. Move through a page with NVDA; what it says is listed below.`;
         status.textContent = connectedText;
         pauseButton.disabled = false;
+        // Bring the controls to the top and start following from here.
+        document.getElementById("live-bar")?.scrollIntoView({ block: "start" });
+        pinned = true;
         watchQuiet();
       },
       onSpeech(parts) {
@@ -177,13 +202,13 @@ async function connect(): Promise<void> {
         // Both lists are kept, so switching between them loses nothing.
         const item = renderUtterance(document, parts);
         transcript.append(item);
-        const pieces = mirrorPieces(parts);
-        const drawn = renderMirrorRow(document, pieces, depthFor(mirrorDepth, pieces));
-        mirrorDepth = depthAfter(mirrorDepth, pieces);
-        mirror.append(drawn);
+        // A very long session starts the page again, so it does not grow without end.
+        if (page.count >= MAX_TRANSCRIPT) page.clear();
+        page.add(mirrorPieces(parts));
         while (transcript.childElementCount > MAX_TRANSCRIPT) transcript.firstElementChild?.remove();
-        while (mirror.childElementCount > MAX_TRANSCRIPT) mirror.firstElementChild?.remove();
-        (mirror.hidden ? item : drawn).scrollIntoView({ block: "nearest" });
+        // Follow the newest line only when asked to, and only when the reader is already at
+        // the end: scrolling back to read is never undone by the next line.
+        if (followBox.checked && pinned) window.scrollTo(0, document.documentElement.scrollHeight);
         watchQuiet();
       },
       onRestart() {
@@ -225,8 +250,7 @@ pairingInput.addEventListener("keydown", (event) => {
 });
 clearButton.addEventListener("click", () => {
   transcript.replaceChildren();
-  mirror.replaceChildren();
-  mirrorDepth = 0;
+  page.clear();
 });
 for (const choice of liveViewChoices) {
   choice.addEventListener("change", () => {
@@ -243,12 +267,34 @@ pauseButton.addEventListener("click", () => {
   watchQuiet();
 });
 
-modeSelect.value = storedView();
+popoutButton.addEventListener("click", () => {
+  void chrome.tabs.create({ url: chrome.runtime.getURL("panel.html#live") });
+});
+
+// A tab opened from the panel asks for the pairing code; a connected panel answers. The code
+// goes only between this extension's own pages.
+const handover = typeof BroadcastChannel === "function" ? new BroadcastChannel(HANDOVER) : undefined;
+handover?.addEventListener("message", (event: MessageEvent) => {
+  const message = event.data as { type?: string; pairing?: string } | null;
+  if (message?.type === "want" && connection && currentPairing) {
+    handover.postMessage({ type: "pairing", pairing: currentPairing });
+    // One list at a time: the tab takes over, so this panel stops adding lines.
+    disconnect();
+    status.textContent = "The live view is open in a full tab. Connect here again to bring it back.";
+  } else if (message?.type === "pairing" && WIDE && !connection && typeof message.pairing === "string") {
+    pairingInput.value = message.pairing;
+    void connect();
+  }
+});
+
+modeSelect.value = WIDE ? "live" : storedView();
+if (WIDE) document.body.classList.add("wide");
 showView(currentView());
+if (WIDE) handover?.postMessage({ type: "want" });
 modeSelect.addEventListener("change", () => {
   const view = currentView();
   try {
-    localStorage.setItem(MODE_KEY, view);
+    if (!WIDE) localStorage.setItem(MODE_KEY, view);
   } catch {
     // The choice still applies for this session.
   }

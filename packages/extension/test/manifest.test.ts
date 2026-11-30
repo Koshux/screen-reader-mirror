@@ -97,9 +97,22 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("input#pairing")?.getAttribute("autocomplete")).toBe("off");
     expect(document.querySelector("button#connect")?.textContent).toBe("Connect");
     expect(document.querySelector("button#clear")).not.toBeNull();
+    // The controls sit in a bar that stays in view, with the follow switch and the full-tab button.
+    for (const id of ["pairing", "connect", "pause", "clear", "follow", "popout"]) {
+      expect(document.querySelector(`#live-bar #${id}`), id).not.toBeNull();
+    }
+    expect((document.querySelector("input#follow") as HTMLInputElement).checked).toBe(true);
+    expect(readFileSync(join(root, "public", "panel.css"), "utf8")).toMatch(/\.bar\s*\{[^}]*position:\s*sticky/);
     // Pause cannot be used before there is a connection (SPEC-010 AC-9).
     expect(document.querySelector("button#pause")?.textContent).toBe("Pause");
     expect(document.querySelector("button#pause")?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("keeps the re-built page out of reach of focus and of screen readers (SPEC-011 AC-5)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    // Real headings, links, and buttons live in it; `inert` keeps NVDA from reading its own
+    // output back, and keeps the Tab key out.
+    expect(document.querySelector("div#mirror")?.hasAttribute("inert")).toBe(true);
   });
 
   it("does not make the transcript a live region, so NVDA does not read its own words back (SPEC-010 AC-6)", () => {

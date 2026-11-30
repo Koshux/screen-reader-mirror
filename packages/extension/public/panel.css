@@ -28,30 +28,46 @@ select, input, button { font: inherit; }
 input { max-width: 100%; }
 .steps li { border-bottom: 0; padding: 1px 0; }
 code { font-family: ui-monospace, Consolas, monospace; }
+/* The live view's controls stay in reach while the list grows under them. */
+.bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: 4px 0; }
+/* The same page opened in a tab of its own: room to read the drawing as a page. */
+body.wide { max-width: 1000px; margin: 0 auto; padding: 16px 24px; font-size: 16px; }
+body.wide .page-html { font-size: 17px; }
+body.wide .page-html h1 { font-size: 32px; }
+body.wide .page-html h2 { font-size: 25px; }
+body.wide .page-html h3 { font-size: 20px; }
+body.wide #popout { display: none; }
+/* In the full tab the set-up text makes way for the drawing; the controls stay. */
+body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint) { display: none; }
 .views { border: 1px solid var(--line); margin: 8px 0; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .views legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
-/* The mirror drawing (SPEC-011), after the handoff's MirrorView: landmark labels as rules,
-   headings large, controls as outlined chips, an image with no alt as a dashed box. */
-.mirror { list-style: none; padding-left: 0; }
-.mirror li.m-row { border-bottom: 0; padding: 4px 4px 4px calc(4px + var(--depth, 0) * 14px); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-.m-tag { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); }
-.m-landmark, .m-enter, .m-exit { font: 11px ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.m-landmark { flex-basis: 100%; border-bottom: 1px solid var(--line); padding-bottom: 3px; margin-top: 8px; }
-.m-exit { opacity: .75; }
-.m-heading { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-weight: 600; font-size: 18px; line-height: 1.2; }
-.m-heading[data-level="1"] { font-size: 22px; }
-.m-heading[data-level="2"] { font-size: 19px; }
-.m-heading[data-level="3"] { font-size: 16px; }
-.m-heading[data-level="4"], .m-heading[data-level="5"], .m-heading[data-level="6"] { font-size: 14px; }
-.m-link, .m-control { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
-.m-link-text { color: var(--role); text-decoration: underline; }
-.m-chip { border: 1px solid var(--role); border-radius: 6px; padding: 1px 8px; font-size: 13px; color: var(--role); }
-.m-chip.m-image { border-color: var(--muted); color: var(--fg); }
-.m-chip.m-dashed { border: 1px dashed var(--muted); color: var(--muted); }
-.m-input { display: inline-block; min-width: 7em; min-height: 1.5em; border: 1px solid var(--muted); border-radius: 4px; padding: 0 6px; font-size: 13px; }
-.m-check { font-family: ui-monospace, Consolas, monospace; }
-.m-flag { background: var(--mark); color: var(--note); border-radius: 999px; padding: 0 8px; font-size: 12px; }
-.m-separator { flex-basis: 100%; border-top: 1px solid var(--muted); font: 11px ui-monospace, Consolas, monospace; color: var(--muted); padding-top: 2px; }
+/* The re-built page (SPEC-011): real HTML from NVDA's words, in the panel's own look. Landmarks
+   are labelled rules, headings are large, links are underlined, controls are outlined chips,
+   after the handoff's MirrorView. */
+.page-html { margin-top: 8px; min-height: 4em; overflow-wrap: anywhere; }
+.page-html :is(h1, h2, h3, h4, h5, h6, p, ul, figure, blockquote, fieldset, section, hr) { margin: 6px 0; }
+.page-html :is(h1, h2, h3, h4, h5, h6), .page-html p.heading { font-weight: 600; line-height: 1.2; }
+.page-html h1 { font-size: 24px; }
+.page-html h2 { font-size: 20px; }
+.page-html h3 { font-size: 17px; }
+.page-html :is(h4, h5, h6), .page-html p.heading { font-size: 15px; }
+.page-html ul { list-style: none; padding-left: 14px; border-left: 2px solid var(--line); } /* NVDA says the bullet itself */
+.page-html li { border-bottom: 0; padding: 2px 0; }
+.page-html a { color: var(--role); text-decoration: underline; }
+.page-html button { font: inherit; font-size: 13px; color: var(--role); background: transparent; border: 1px solid var(--role); border-radius: 6px; padding: 1px 10px; min-width: 2.5em; min-height: 1.6em; }
+.page-html button:disabled { opacity: .55; border-style: dashed; }
+.page-html :is(input[type="text"], select, textarea) { font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 1px solid var(--muted); border-radius: 4px; padding: 1px 6px; min-width: 8em; }
+.page-html fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.page-html blockquote { border-left: 3px solid var(--muted); padding-left: 10px; margin-left: 0; }
+.page-html figure { margin-left: 0; }
+.page-html hr { border: 0; border-top: 1px solid var(--muted); }
+.page-html .said { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); font-weight: normal; letter-spacing: 0; }
+.page-html div.said { text-transform: uppercase; letter-spacing: .06em; margin: 6px 0 2px; }
+.page-html .landmark { margin-top: 12px; }
+.page-html .landmark > div.said { border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.page-html .image { display: inline-block; border: 1px solid var(--muted); border-radius: 6px; padding: 1px 8px; font-size: 13px; }
+.page-html .image.missing { border-style: dashed; color: var(--muted); }
+.page-html mark { background: var(--mark); color: var(--note); border-radius: 999px; padding: 0 8px; font-size: 12px; }
 #status { font-weight: 600; }
 ol, ul { margin: 0; padding-left: 2.6em; }
 li { padding: 3px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
