@@ -17,10 +17,20 @@
   <select id="mode">
     <option value="w3c">W3C specifications</option>
     <option value="chrome">Chrome</option>
+    <option value="nvda">NVDA (in Chrome)</option>
   </select>
 </p>
-<p class="hint">Comparing with a screen reader in Chrome or Edge? Choose Chrome.</p>
+<p class="hint">
+  Comparing with a screen reader in Chrome or Edge? Choose Chrome for roles and names, or NVDA
+  for the words it says.
+</p>
 <p id="status" role="status">Nothing read yet.</p>
+<p id="caveat" class="hint" hidden>
+  These words are worked out from the page, not captured from NVDA. They were checked against a
+  recording of NVDA with its default settings, in English, moving with the Down Arrow. Your
+  NVDA may say something different.
+</p>
+<p id="unrecorded" class="warn" hidden></p>
 <section id="mismatch-section" aria-labelledby="mismatch-heading" hidden>
   <h2 id="mismatch-heading">Possible mismatches</h2>
   <p class="hint">Guesses from how the page looks. Check each one; some will be false alarms.</p>

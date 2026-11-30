@@ -58,7 +58,7 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("h1")?.textContent).toBe("Screen Reader Mirror");
     expect(document.querySelector('label[for="mode"]')?.textContent).toBe("Reading follows");
     const options = Array.from(document.querySelectorAll("select#mode option"));
-    expect(options.map((o) => o.getAttribute("value"))).toEqual(["w3c", "chrome"]);
+    expect(options.map((o) => o.getAttribute("value"))).toEqual(["w3c", "chrome", "nvda"]);
     expect(document.querySelector("ol#list")).not.toBeNull();
     expect(document.querySelector("#status")?.getAttribute("role")).toBe("status");
     expect(document.querySelector("#mismatch-section")?.hasAttribute("hidden")).toBe(true);

@@ -1,13 +1,13 @@
 import type { Interpretation } from "screen-reader-mirror";
 import type { ScriptingApi } from "./chrome";
-import type { ExtractResult, Mode } from "./messages";
+import type { ExtractResult, Mode, SpokenLines } from "./messages";
 
 /**
  * The outcome of reading a tab (SPEC-002 AC-7): the reading, a refusal by the browser (no access
  * to the tab, or a page extensions cannot run on), or an error thrown by the engine.
  */
 export type ReadResult =
-  | { status: "ok"; interpretation: Interpretation }
+  | { status: "ok"; interpretation: Interpretation; spoken?: SpokenLines }
   | { status: "refused"; detail: string }
   | { status: "failed"; error: string };
 
@@ -31,7 +31,8 @@ export async function readTab(scripting: ScriptingApi, tabId: number, mode: Mode
   }
   const result = results[0]?.result as ExtractResult | null | undefined;
   if (!result) return { status: "refused", detail: "the page returned nothing" };
-  return result.ok
-    ? { status: "ok", interpretation: result.interpretation }
-    : { status: "failed", error: result.error };
+  if (!result.ok) return { status: "failed", error: result.error };
+  return result.spoken
+    ? { status: "ok", interpretation: result.interpretation, spoken: result.spoken }
+    : { status: "ok", interpretation: result.interpretation };
 }

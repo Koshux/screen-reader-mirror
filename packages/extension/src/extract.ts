@@ -3,11 +3,16 @@
  * plain data. It runs in the extension's isolated world, so the page's scripts cannot see or
  * replace the function, and it makes no network call.
  */
-import { interpret } from "screen-reader-mirror";
+import { interpret, speak } from "screen-reader-mirror";
 import { EXTRACT_GLOBAL, type ExtractResult, type Mode } from "./messages";
 
 function extract(mode: Mode): ExtractResult {
   try {
+    if (mode === "nvda") {
+      // NVDA reads Chrome's tree, so the mismatches shown beside its words are Chrome's too.
+      const { lines, checkedAgainst, unrecorded } = speak(document.body, { screenReader: "nvda" });
+      return { ok: true, interpretation: interpret(document.body, { browser: "chrome" }), spoken: { lines, checkedAgainst, unrecorded } };
+    }
     return { ok: true, interpretation: interpret(document.body, mode === "chrome" ? { browser: "chrome" } : {}) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };

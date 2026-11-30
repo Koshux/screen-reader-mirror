@@ -34,18 +34,23 @@ tab you have not pressed the icon on, and it says so. Browser pages (`chrome://.
 extension store cannot be read at all.
 
 **Reading follows** chooses between the W3C specifications (the default) and Chrome, where the
-two differ. The differences are listed in the [core README](../core/README.md).
+two differ. The differences are listed in the [core README](../core/README.md). A third choice,
+**NVDA (in Chrome)**, lists the words NVDA says, one line for each press of the Down Arrow.
 
 ## Beside NVDA
 
 1. Start NVDA and open its Speech Viewer (NVDA menu, Tools, Speech Viewer).
-2. In the panel, set **Reading follows** to **Chrome**, since NVDA reads Chrome's tree.
-3. Press the icon on the page, then move through the page with the Down Arrow in NVDA.
-4. Compare the Speech Viewer with the panel, row by row.
+2. In the panel, set **Reading follows** to **NVDA (in Chrome)**.
+3. Press the icon on the page, then press Ctrl+Home and move through the page with the Down
+   Arrow in NVDA.
+4. Compare the Speech Viewer with the panel, line by line.
 
-The panel shows roles and names, not NVDA's exact words: NVDA says "heading level 2, Orders"
-where the panel shows `heading level 2 Orders`, and it adds its own words for lists, landmarks,
-and states. Phrasing profiles and capturing NVDA's speech automatically are later work.
+The lines are worked out from the page, not captured from NVDA. They were checked against a
+recording of NVDA 2026.3.1 with default settings in Chrome 158 on one reference page, where
+they match line for line. On other pages they may differ, and a difference is worth reporting.
+The panel says so when the page uses something that was not recorded (tables, tabs, dialogs):
+those parts are shown as their content, without the words NVDA adds. The limits are listed in
+the [core README](../core/README.md). Capturing NVDA's speech automatically is later work.
 
 ## What it does not do yet
 

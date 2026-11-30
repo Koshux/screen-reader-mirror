@@ -4,7 +4,7 @@
  */
 import type { Mode, ReadMessage } from "./messages";
 import { readTab, type ReadResult } from "./read";
-import { renderMismatches, renderRows, summaryText } from "./render";
+import { renderLines, renderMismatches, renderRows, spokenSummaryText, summaryText, unrecordedText } from "./render";
 
 const MODE_KEY = "mode";
 const REFUSED =
@@ -16,20 +16,26 @@ const list = document.getElementById("list")!;
 const mismatches = document.getElementById("mismatches")!;
 const mismatchSection = document.getElementById("mismatch-section")!;
 const modeSelect = document.getElementById("mode") as HTMLSelectElement;
+const listHeading = document.getElementById("list-heading")!;
+const caveat = document.getElementById("caveat")!;
+const unrecorded = document.getElementById("unrecorded")!;
+
+const MODES: readonly Mode[] = ["w3c", "chrome", "nvda"];
+const asMode = (value: string | null): Mode => MODES.find((mode) => mode === value) ?? "w3c";
 
 let lastTab: number | undefined;
 let latest = 0;
 
 function storedMode(): Mode {
   try {
-    return localStorage.getItem(MODE_KEY) === "chrome" ? "chrome" : "w3c";
+    return asMode(localStorage.getItem(MODE_KEY));
   } catch {
     return "w3c";
   }
 }
 
 function currentMode(): Mode {
-  return modeSelect.value === "chrome" ? "chrome" : "w3c";
+  return asMode(modeSelect.value);
 }
 
 function show(result: ReadResult, mode: Mode): void {
@@ -37,6 +43,10 @@ function show(result: ReadResult, mode: Mode): void {
   list.replaceChildren();
   mismatches.replaceChildren();
   mismatchSection.hidden = true;
+  unrecorded.textContent = "";
+  unrecorded.hidden = true;
+  caveat.hidden = mode !== "nvda";
+  listHeading.textContent = mode === "nvda" ? "What NVDA says" : "Reading order";
   if (result.status === "refused") {
     status.textContent = REFUSED;
     return;
@@ -45,10 +55,17 @@ function show(result: ReadResult, mode: Mode): void {
     status.textContent = `The page could not be read. The engine reported: ${result.error}`;
     return;
   }
-  list.append(...renderRows(document, result.interpretation));
-  mismatches.append(...renderMismatches(document, result.interpretation));
+  const spoken = mode === "nvda" ? result.spoken : undefined;
+  if (spoken) {
+    list.append(...renderLines(document, result.interpretation, spoken));
+    unrecorded.textContent = unrecordedText(spoken);
+    unrecorded.hidden = unrecorded.textContent === "";
+  } else {
+    list.append(...renderRows(document, result.interpretation));
+  }
+  mismatches.append(...renderMismatches(document, result.interpretation, spoken));
   mismatchSection.hidden = result.interpretation.mismatches.length === 0;
-  status.textContent = summaryText(result.interpretation, mode);
+  status.textContent = spoken ? spokenSummaryText(result.interpretation, spoken) : summaryText(result.interpretation, mode);
 }
 
 async function read(tabId: number): Promise<void> {
