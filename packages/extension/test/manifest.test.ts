@@ -97,6 +97,9 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("input#pairing")?.getAttribute("autocomplete")).toBe("off");
     expect(document.querySelector("button#connect")?.textContent).toBe("Connect");
     expect(document.querySelector("button#clear")).not.toBeNull();
+    // Pause cannot be used before there is a connection (SPEC-010 AC-9).
+    expect(document.querySelector("button#pause")?.textContent).toBe("Pause");
+    expect(document.querySelector("button#pause")?.hasAttribute("disabled")).toBe(true);
   });
 
   it("does not make the transcript a live region, so NVDA does not read its own words back (SPEC-010 AC-6)", () => {

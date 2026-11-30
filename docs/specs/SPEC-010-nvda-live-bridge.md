@@ -57,6 +57,11 @@ Nothing is predicted: the words are NVDA's.
 - **AC-8** The manifest is unchanged: no host permission. The only file in the extension with
   a network call is `src/live.ts`, and the only address in it is `127.0.0.1`. Core is unchanged.
 
+- **AC-9** (added 2026-11-30, after the operator's first use listed speech from their editor)
+  A Pause button, usable only while connected. While paused, what NVDA says is dropped: it is
+  not listed then and not listed on Resume. The status line says the view is paused, and the
+  20-second hint does not appear. Disconnecting ends the pause.
+
 ## 3. Design
 
 ### The helper (`packages/cli/src/`)
@@ -158,6 +163,8 @@ run.
 | AC-5, AC-7 | `listen()` with a stand-in for the request: the one address and header; each way it ends | unit | `packages/extension/test/live.test.ts` |
 | AC-6 | utterance rendering as text; the panel page's transcript has no live-region attribute | DOM | `render.test.ts`, `manifest.test.ts` |
 | AC-8 | manifest permissions unchanged; no network call outside `live.ts`; only `127.0.0.1` inside it | unit | `manifest.test.ts` |
+
+| AC-9 | the page has the button, disabled at first; pause, speech, resume, speech in a real browser | DOM; manual end to end | `manifest.test.ts`; the log |
 
 The panel on screen, and the whole path with a running NVDA, are the operator's check.
 
