@@ -17,8 +17,10 @@ its markup.
 
 ## Steps
 
-1. NVDA menu, Preferences, Settings, **General**: set **Logging level** to **Input/output**.
-   Press OK.
+1. NVDA menu (NVDA+N), Preferences, Settings, **Privacy and security**: set the **Logging
+   level** drop-down to **Input/output**. Press OK. Older NVDA versions have the drop-down
+   under **General**. If it is greyed out, restart NVDA from the Run box with `nvda -r -l 12`
+   (12 is the input/output level; it lasts until NVDA next restarts).
 2. Open `nvda-reading.html` from disk in Chrome (Ctrl+O), with the window in front.
 3. Let NVDA finish, or silence it with Ctrl. NVDA starts reading the page by itself; that part
    is not needed.
