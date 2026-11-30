@@ -63,3 +63,21 @@ Branch `docs/SPEC-009-nvda-reading` from `main` at ec59bec, pushed; PR open. No 
    implement on `feat/SPEC-009-nvda-reading` from latest main.
 3. Waiting behind this: the label-in-name mismatch spec; the web page and bookmarklet; the
    extension panel's NVDA choice (SPEC-009 AC-6).
+
+## Recording in, Stage 2.5 done (2026-11-30, later the same day)
+
+- The operator recorded NVDA 2026.3.1 in Chrome 158 on the reference page. A first try was in
+  Firefox and in pieces; it was set aside and nothing from it is stored.
+- `scripts/nvda-log.mjs` reads the log into `packages/core/test/fixtures/nvda/nvda-reading.json`:
+  76 lines, 73 by Down Arrow. The first three were spoken by NVDA's automatic reading before the
+  first press and are marked so. 27 other key presses (Right Arrow, one Up) were ignored.
+- The logging level is under "Privacy and security" in this NVDA version; the steps say so now.
+- SPEC-009 §3 holds the rules as recorded (R1 to R24). Wrong guesses in the draft: a button's
+  name comes after "button" and its states, not before; an image with no `alt` is read, with
+  Chrome's words "Unlabelled graphic"; two flex rows in a row are one line.
+- Stage 2.5 review is in SPEC-009 §11: three HIGH findings, all resolved in the spec. The one
+  that changes the public shape: `speak()` has no `browser` option and always reads the tree as
+  Chrome gives it.
+- Privacy slip, recorded: to find the runs in the first log the agent listed speech and key
+  lines beyond the marked stretch (window titles, three typed letters). None of it was stored.
+  The script and the later reads mask typed keys.

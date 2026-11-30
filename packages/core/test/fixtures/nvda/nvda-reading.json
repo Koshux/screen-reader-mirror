@@ -1,0 +1,605 @@
+{
+  "page": "packages/core/test/fixtures/probes/nvda-reading.html",
+  "checkedAgainst": {
+    "screenReader": "NVDA",
+    "version": "2026.3.1",
+    "browser": "Chrome 158",
+    "date": "2026-11-30"
+  },
+  "lines": [
+    {
+      "how": "say-all",
+      "parts": [
+        "SRM capture start."
+      ]
+    },
+    {
+      "how": "say-all",
+      "parts": [
+        "banner landmark",
+        "Alpha banner text."
+      ]
+    },
+    {
+      "how": "say-all",
+      "parts": [
+        "Primary",
+        "navigation landmark",
+        "same page",
+        "link",
+        "Bravo same page",
+        " ",
+        "link",
+        "Charlie other site",
+        " ",
+        "same page",
+        "link",
+        "current page",
+        "Delta current"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "main landmark",
+        "Echo main text."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Foxtrot named",
+        "region",
+        "Golf inside the named region."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of region",
+        "Hotel inside an unnamed section."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "complementary landmark",
+        "India complementary text."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Juliet search",
+        "search landmark",
+        "Kilo inside search."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "content info landmark",
+        "Lima content info text."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "heading",
+        "level 1",
+        "Mike heading one"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "heading",
+        "level 2",
+        "November heading two"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "heading",
+        "level 3",
+        "OSCAR\n"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "heading",
+        "level 3",
+        "PAPA\n"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "heading",
+        "level 3",
+        "QUEBEC"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "heading",
+        "level 2",
+        "same page",
+        "link",
+        "Romeo link in heading"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "heading",
+        "level 4",
+        "Sierra role heading four"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Tango short paragraph."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Uniform long paragraph that runs well past one hundred characters so that it shows where NVDA ends "
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "one line and starts the next when it reads a block of running text aloud."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Victor text with ",
+        "link",
+        "Whiskey inline link",
+        " and ",
+        "xray emphasis",
+        " and ",
+        "yankee strong",
+        " in one sentence."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Zulu first line\n"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Zulu second line"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "ABLE UPPERCASE TEXT"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Baker flex oneBaker flex twoCast flex oneCast flex two"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "button",
+        "Dog button"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "toggle button",
+        "not pressed",
+        "Easy toggle off",
+        "toggle button",
+        "pressed",
+        "Easy toggle on"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "button",
+        "unavailable",
+        "Fox disabled"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "button",
+        "collapsed",
+        "George collapsed",
+        "button",
+        "expanded",
+        "George expanded"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "menu button",
+        "subMenu",
+        "How menu button"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "button",
+        " ",
+        " Item after an unnamed button."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "same page",
+        "link",
+        "graphic",
+        "Jig image link"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "graphic",
+        "King graphic",
+        " Love text after a graphic."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Unlabelled graphic",
+        "To get missing image descriptions, open the context menu.",
+        " Mike text after an image with no alt."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "clickable",
+        "Nan clickable div"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "button",
+        "collapsed",
+        "Oboe summary"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "button",
+        "expanded",
+        "Peter open summary"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Peter shown details."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "list",
+        "with 3 items",
+        "• Queen one"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "• Queen two"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "• Queen three"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of list",
+        "list",
+        "with 2 items",
+        "1. Roger first"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "2. Roger second"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of list",
+        "list",
+        "with 2 items",
+        "• Sugar outer"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "list",
+        "with 2 items",
+        "◦ Sugar inner one"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "◦ Sugar inner two"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of list",
+        "• Sugar last"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of list",
+        "list",
+        "with 2 items",
+        "• ",
+        "same page",
+        "link",
+        "Tare link item"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "• ",
+        "link",
+        "Tare other link item"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of list",
+        "list",
+        "with 2 items",
+        "Uncle term"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Uncle definition"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of list",
+        "Victor before the separator."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "separator"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "block quote",
+        "William quoted text."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of block quote",
+        "figure",
+        "graphic",
+        "Xray figure image"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "caption",
+        "Xray caption"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of caption",
+        "out of figure",
+        "Yoke article text."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Zebra group",
+        "grouping",
+        "Zebra inside a group."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of grouping",
+        "Status message text."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Alert message text."
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Apple edit",
+        "edit",
+        " "
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Banana with value",
+        "edit",
+        "typed text"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Cherry required",
+        "edit",
+        "required",
+        " "
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Date placeholder only",
+        "edit"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Elder invalid",
+        "edit",
+        "invalid entry",
+        " "
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Fig read only",
+        "edit",
+        "read only",
+        "fixed"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Grape area"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "edit",
+        "multi line"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of edit",
+        "check box",
+        "not checked",
+        "Honey unchecked"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "check box",
+        "checked",
+        "Iris checked"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "grouping",
+        "Jam choices"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "radio button",
+        "not checked",
+        "Jam first"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "radio button",
+        "checked",
+        "Jam second"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "out of grouping",
+        "Kiwi select",
+        "combo box",
+        "collapsed",
+        "Kiwi green"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "Lemon search",
+        "edit",
+        " "
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "button",
+        "Mango submit"
+      ]
+    },
+    {
+      "how": "down",
+      "parts": [
+        "SRM capture end."
+      ]
+    }
+  ]
+}
