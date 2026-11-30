@@ -168,8 +168,9 @@ The panel on screen, and the whole path with a running NVDA, are the operator's 
 - **Risk: a loopback request from an extension page is blocked by a browser rule.** Checked in
   headless Edge on 2026-11-30 with a throwaway extension: the request works with no host
   permission, with a preflight, and carries `Origin: chrome-extension://<id>`. With a host
-  permission the browser sends no `Origin`, so none is asked for. Chrome itself is the
-  operator's check; it may ask once for permission to reach the local network.
+  permission the browser sends no `Origin`, so none is asked for. The operator
+  checked Chrome 158 with NVDA 2026.3.1 on 2026-11-30: it connected with no prompt and listed
+  NVDA's speech.
 - **Risk: NVDA changes its log format.** The parser is shared with the recording script and
   tested; a change shows as an empty transcript, and AC-7's hint appears.
 - **Rollback:** remove the fourth choice and `live.ts`; the helper is a
