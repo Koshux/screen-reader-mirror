@@ -79,3 +79,10 @@ open. No changeset: core is unchanged, the CLI package is private, the extension
 2. If Chrome blocks or asks about the local network, report what it shows.
 3. Next candidates: our own NVDA add-on (no logging level); lining the real words up with the
    predicted lines to improve the model; the second recording page.
+
+## Operator check (2026-11-30, after merge)
+
+The operator ran the live view in Chrome 158 with NVDA 2026.3.1 on their own site: paired with
+the code, connected with no browser prompt, and NVDA's speech was listed line by line. As
+warned, speech from another program (the editor) was listed too once they switched to it. A
+Pause button was proposed as the next small step; not decided.
