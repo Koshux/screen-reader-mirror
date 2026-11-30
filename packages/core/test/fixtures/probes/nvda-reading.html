@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SRM NVDA capture page</title>
+<!--
+  SPEC-009: the page NVDA is recorded on (docs/manual-checks/nvda-capture.md). Open it from disk in
+  Chrome or Edge with NVDA running, and press Down Arrow from the top to the end. Each block
+  carries a short code word (alpha, bravo, ...) so a line in the log can be matched to its
+  markup. No network: the image is inline. One `data-case` per behaviour, as on the other probe
+  pages, so unit tests can load a case by name.
+-->
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 1rem auto; padding: 0 1rem; }
+  .upper { text-transform: uppercase; }
+  .row { display: flex; gap: 1rem; }
+  .card { cursor: pointer; border: 1px solid #888; padding: 0.5rem; }
+  section, fieldset, figure, blockquote { margin: 1rem 0; }
+</style>
+</head>
+<body>
+<p>SRM capture start.</p>
+
+<div data-case="landmarks">
+  <header>
+    <p>Alpha banner text.</p>
+    <nav aria-label="Primary">
+      <a href="#bravo">Bravo same page</a>
+      <a href="https://example.com/charlie">Charlie other site</a>
+      <a href="#delta" aria-current="page">Delta current</a>
+    </nav>
+  </header>
+  <main>
+    <p>Echo main text.</p>
+    <section aria-label="Foxtrot named">
+      <p>Golf inside the named region.</p>
+    </section>
+    <section>
+      <p>Hotel inside an unnamed section.</p>
+    </section>
+    <aside>
+      <p>India complementary text.</p>
+    </aside>
+    <form aria-label="Juliet search" role="search">
+      <p>Kilo inside search.</p>
+    </form>
+  </main>
+  <footer>
+    <p>Lima content info text.</p>
+  </footer>
+</div>
+
+<div data-case="headings">
+  <h1 id="bravo">Mike heading one</h1>
+  <h2>November heading two</h2>
+  <h3 class="upper">Oscar<br>papa<br>quebec</h3>
+  <h2><a href="#delta">Romeo link in heading</a></h2>
+  <div role="heading" aria-level="4">Sierra role heading four</div>
+</div>
+
+<div data-case="text">
+  <p>Tango short paragraph.</p>
+  <p>Uniform long paragraph that runs well past one hundred characters so that it shows where NVDA ends one line and starts the next when it reads a block of running text aloud.</p>
+  <p>Victor text with <a href="https://example.com/whiskey">Whiskey inline link</a> and <em>xray emphasis</em> and <strong>yankee strong</strong> in one sentence.</p>
+  <p>Zulu first line<br>Zulu second line</p>
+  <p class="upper">Able uppercase text</p>
+  <div class="row"><span>Baker flex one</span><span>Baker flex two</span></div>
+  <div class="row"><span>Cast flex one</span> <span>Cast flex two</span></div>
+</div>
+
+<div data-case="controls">
+  <p><button type="button">Dog button</button></p>
+  <p><button type="button" aria-pressed="false">Easy toggle off</button> <button type="button" aria-pressed="true">Easy toggle on</button></p>
+  <p><button type="button" disabled>Fox disabled</button></p>
+  <p><button type="button" aria-expanded="false">George collapsed</button> <button type="button" aria-expanded="true">George expanded</button></p>
+  <p><button type="button" aria-haspopup="menu">How menu button</button></p>
+  <p><button type="button"></button> Item after an unnamed button.</p>
+  <p><a href="#delta"><img alt="Jig image link" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></a></p>
+  <p><img alt="King graphic" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"> Love text after a graphic.</p>
+  <p><img width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"> Mike text after an image with no alt.</p>
+  <div class="card" onclick="void 0">Nan clickable div</div>
+  <details><summary>Oboe summary</summary><p>Oboe hidden details.</p></details>
+  <details open><summary>Peter open summary</summary><p>Peter shown details.</p></details>
+</div>
+
+<div data-case="lists">
+  <ul><li>Queen one</li><li>Queen two</li><li>Queen three</li></ul>
+  <ol><li>Roger first</li><li>Roger second</li></ol>
+  <ul><li>Sugar outer<ul><li>Sugar inner one</li><li>Sugar inner two</li></ul></li><li>Sugar last</li></ul>
+  <ul><li><a href="#delta">Tare link item</a></li><li><a href="https://example.com/tare">Tare other link item</a></li></ul>
+  <dl><dt>Uncle term</dt><dd>Uncle definition</dd></dl>
+</div>
+
+<div data-case="structure">
+  <p>Victor before the separator.</p>
+  <hr>
+  <blockquote><p>William quoted text.</p></blockquote>
+  <figure><img alt="Xray figure image" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><figcaption>Xray caption</figcaption></figure>
+  <article><p>Yoke article text.</p></article>
+  <div role="group" aria-label="Zebra group"><p>Zebra inside a group.</p></div>
+  <div role="status">Status message text.</div>
+  <div role="alert">Alert message text.</div>
+</div>
+
+<div data-case="fields">
+  <p><label for="f1">Apple edit</label> <input id="f1" type="text"></p>
+  <p><label for="f2">Banana with value</label> <input id="f2" type="text" value="typed text"></p>
+  <p><label for="f3">Cherry required</label> <input id="f3" type="text" required></p>
+  <p><input type="text" placeholder="Date placeholder only"></p>
+  <p><label for="f5">Elder invalid</label> <input id="f5" type="text" aria-invalid="true"></p>
+  <p><label for="f6">Fig read only</label> <input id="f6" type="text" readonly value="fixed"></p>
+  <p><label for="f7">Grape area</label> <textarea id="f7"></textarea></p>
+  <p><input id="f8" type="checkbox"> <label for="f8">Honey unchecked</label></p>
+  <p><input id="f9" type="checkbox" checked> <label for="f9">Iris checked</label></p>
+  <fieldset><legend>Jam choices</legend>
+    <p><input id="f10" type="radio" name="jam"> <label for="f10">Jam first</label></p>
+    <p><input id="f11" type="radio" name="jam" checked> <label for="f11">Jam second</label></p>
+  </fieldset>
+  <p><label for="f12">Kiwi select</label> <select id="f12"><option>Kiwi green</option><option>Kiwi gold</option></select></p>
+  <p><label for="f13">Lemon search</label> <input id="f13" type="search"></p>
+  <p><input type="submit" value="Mango submit"></p>
+</div>
+
+<p>SRM capture end.</p>
+</body>
+</html>
