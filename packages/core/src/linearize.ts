@@ -47,6 +47,14 @@ export interface LinearizeOptions extends VisibilityOptions {
    * value throws a `RangeError`. SPEC-006.
    */
   browser?: BrowserMode;
+  /**
+   * Called as each node is added to the reading order, with its index in the returned list and
+   * the DOM nodes it came from: the element (the `iframe` for a frame's `document` node), or the
+   * non-blank `Text` nodes of a text run. For a host that holds the DOM and wants to point at
+   * what a node is, such as an outline on the page. The returned nodes stay plain data.
+   * SPEC-012 AC-1.
+   */
+  onNode?: (index: number, sources: readonly Node[]) => void;
 }
 
 const ELEMENT_NODE = 1;
@@ -110,6 +118,13 @@ interface Walk {
   parents: WeakMap<Element, Element>;
   ctx: RoleContext;
   nameScopes: Node[];
+  /**
+   * The caller's `onNode`, and the Text nodes of the run in progress (SPEC-012). Kept here and
+   * not read from the options, so the inner walk in `contentName`, whose list is thrown away,
+   * never calls back.
+   */
+  onNode?: LinearizeOptions["onNode"];
+  sources: Node[];
   /** Present only in `interpret()`: the mismatch heuristics run and keep their state here. */
   mm?: MismatchWalk;
   /** Present only for `speak()`: the event stream a wording layer reads (SPEC-009). */
@@ -254,7 +269,8 @@ function walkTree(root: Element, options: LinearizeOptions, heuristics: boolean,
     rules,
     grids: new WeakMap(),
   };
-  const walk: Walk = { out: [], options, pending: "", frames: 0, frame: undefined, parents, ctx, nameScopes: [] };
+  const walk: Walk = { out: [], options, pending: "", frames: 0, frame: undefined, parents, ctx, nameScopes: [], sources: [] };
+  if (options.onNode) walk.onNode = options.onNode;
   if (heuristics) {
     walk.mm = {
       found: [], seq: 0, text: 0, runStart: 0, holder: null, runs: new Map(), brEnded: new Set(), deferred: [], lines: [],
@@ -373,6 +389,7 @@ function emitByRole(
   if (transparent && live) {
     flushText(walk);
     walk.out.push(buildNode(el, role ?? "generic", tag, walk, live));
+    walk.onNode?.(walk.out.length - 1, [el]);
     noteStreamNode(walk);
     walkChildren(el, walk, textConsumed);
     flushText(walk);
@@ -398,6 +415,7 @@ function emitByRole(
   flushText(walk);
   const node = buildNode(el, role, tag, walk, live);
   walk.out.push(node);
+  walk.onNode?.(walk.out.length - 1, [el]);
   noteStreamNode(walk);
   if (walk.mm) noteField(el, tag, role, node, walk);
 
@@ -471,6 +489,7 @@ function emitFrame(iframe: Element, role: string, walk: Walk, live: LiveRegion |
   const doc = frameDocument(iframe);
   if (!doc) node.flags = { ...node.flags, unreachable: true };
   walk.out.push(node);
+  walk.onNode?.(walk.out.length - 1, [iframe]);
   noteStreamNode(walk);
   if (doc?.body) emitElement(doc.body, walk, false);
   flushText(walk);
@@ -508,7 +527,7 @@ function walkChildren(el: Element, walk: Walk, textConsumed: boolean): void {
   const parent = el.tagName.toLowerCase() === "slot" ? walk.ctx.parentOf(el) : el;
   for (const child of composedChildren(el, walk.options)) {
     if (child.nodeType === TEXT_NODE) {
-      if (!textConsumed) appendText(walk, child.textContent ?? "", el);
+      if (!textConsumed) appendText(walk, child.textContent ?? "", el, child);
       if (walk.stream) streamText(walk, child.textContent ?? "", el, textConsumed);
       continue;
     }
@@ -544,16 +563,19 @@ function flushText(walk: Walk): void {
   const text = collapseWhitespace(walk.pending);
   walk.pending = "";
   const awaiting = walk.stream?.awaiting.splice(0) ?? [];
+  const sources = walk.sources.splice(0);
   if (!text) return;
   const node: InterpretationNode = { role: "text", name: text };
   if (walk.frame !== undefined) node.ref = { tag: "#text", frame: walk.frame };
   walk.out.push(node);
+  walk.onNode?.(walk.out.length - 1, sources);
   for (const event of awaiting) event.node = walk.out.length - 1;
   if (walk.mm) noteRun(walk.mm, walk.out.length - 1);
 }
 
-/** Add a piece of text to the pending run; `holder` is the element whose child it is. */
-function appendText(walk: Walk, text: string, holder: Element): void {
+/** Add a piece of text to the pending run; `holder` is the element whose child `source` is. */
+function appendText(walk: Walk, text: string, holder: Element, source: Node): void {
+  if (walk.onNode && /\S/.test(text)) walk.sources.push(source);
   // The text as the page shows it: the holder's computed text-transform applies (SPEC-008). The
   // run's last character tells `capitalize` whether this piece continues a word.
   const kind = /\S/.test(text) ? caseOf(walk.ctx.styleOf(holder)) : null; // blank pieces need no style
@@ -622,7 +644,7 @@ function buildNode(el: Element, role: string, tag: string, walk: Walk, live?: Li
  */
 function contentName(el: Element, walk: Walk): string {
   const { options, frame, parents, ctx } = walk;
-  const inner: Walk = { out: [], options, pending: "", frames: 0, frame, parents, ctx, nameScopes: [] };
+  const inner: Walk = { out: [], options, pending: "", frames: 0, frame, parents, ctx, nameScopes: [], sources: [] };
   walkChildren(el, inner, false);
   flushText(inner);
   return collapseWhitespace(inner.out.map((n) => n.name).join(" "));

@@ -6,18 +6,27 @@
 import { describe, it, expect, afterEach, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { EXTRACT_GLOBAL, type ExtractResult, type Mode } from "../src/messages";
+import { EXTRACT_GLOBAL, HIGHLIGHT_GLOBAL, type ExtractResult, type HighlightAnswer, type HighlightRequest, type Mode } from "../src/messages";
 
 const pages = join(__dirname, "..", "..", "core", "test", "fixtures", "pages");
 let extract: (mode: Mode) => ExtractResult;
+let highlight: (request: HighlightRequest) => HighlightAnswer;
+const code = readFileSync(join(__dirname, "..", "dist", "extract.js"), "utf8");
 
-beforeAll(() => {
-  const code = readFileSync(join(__dirname, "..", "dist", "extract.js"), "utf8");
+/** Run the built script, as an injection does, and pick up the functions it leaves. */
+function inject(): void {
   new Function(code)();
   extract = (globalThis as Record<string, unknown>)[EXTRACT_GLOBAL] as typeof extract;
-});
+  highlight = (globalThis as Record<string, unknown>)[HIGHLIGHT_GLOBAL] as typeof highlight;
+}
+
+/** The overlay elements on `html`: anything beside head and body. */
+const overlays = (): Element[] => Array.from(document.documentElement.children).filter((el) => el !== document.head && el !== document.body);
+
+beforeAll(inject);
 
 afterEach(() => {
+  highlight(null);
   document.body.innerHTML = "";
 });
 
@@ -50,6 +59,44 @@ describe("dist/extract.js", () => {
     expect(JSON.parse(JSON.stringify(result))).toEqual(result);
     // The other modes send no lines.
     expect(extract("chrome")).not.toHaveProperty("spoken");
+  });
+
+  it("keeps the page's nodes in the tab and outlines a line when asked (SPEC-012 AC-5, AC-8)", () => {
+    document.body.innerHTML = readFileSync(join(pages, "issue-tracker.html"), "utf8");
+    // Before any "nvda" read there is nothing to point at.
+    expect(highlight({ at: 0, end: 1, words: "x" })).toBe("stale");
+    const before = extract("nvda");
+    expect(before.ok && before.spoken).toBeTruthy();
+    if (!before.ok || !before.spoken) return;
+    const line = before.spoken.lines[2]!;
+    // The test DOM does no layout, so the line has no box: the label is shown without an outline.
+    expect(highlight({ at: line.at, end: line.end, words: line.text })).toBe("not-visible");
+    expect(overlays()).toHaveLength(1);
+    const host = overlays()[0]!;
+    expect(host.getAttribute("aria-hidden")).toBe("true");
+    expect(host.shadowRoot).toBeNull(); // closed
+    // With the overlay shown, the page reads exactly as before, and the result is still plain data.
+    const after = extract("nvda");
+    expect(after).toEqual(before);
+    expect(JSON.parse(JSON.stringify(after))).toEqual(after);
+    // A new read starts clean: the old outline is gone until a line is asked for again.
+    expect(overlays()).toHaveLength(0);
+    expect(highlight(null)).toBe("cleared");
+    expect(highlight({ at: line.at, end: line.end, words: line.text })).toBe("stale");
+  });
+
+  it("leaves one overlay at most when the script is injected again (SPEC-012 AC-8)", () => {
+    document.body.innerHTML = readFileSync(join(pages, "issue-tracker.html"), "utf8");
+    const read = extract("nvda");
+    if (!read.ok || !read.spoken) throw new Error("no lines");
+    const line = read.spoken.lines[0]!;
+    highlight({ at: line.at, end: line.end, words: line.text });
+    expect(overlays()).toHaveLength(1);
+    inject(); // every read injects the script again
+    expect(overlays()).toHaveLength(0);
+    extract("nvda");
+    highlight({ at: line.at, end: line.end, words: line.text });
+    expect(overlays()).toHaveLength(1);
   });
 
   it("returns the error text when the engine throws", () => {

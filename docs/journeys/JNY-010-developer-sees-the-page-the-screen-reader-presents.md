@@ -3,7 +3,7 @@ id: JNY-010
 title: A developer sees the page as the screen reader presents it, from its real words
 status: approved # operator, 2026-11-30
 persona: a sighted developer watching NVDA's live speech who thinks in pages, not transcripts
-related-specs: [SPEC-011]
+related-specs: [SPEC-011, SPEC-012]
 created: 2026-11-30
 ---
 
@@ -73,3 +73,21 @@ phrasing, the words are one choice away.
 
 None. Decided by the operator on 2026-11-30: both views, this one first (drawn from the speech
 itself), then the whole-page drawing with a moving highlight.
+
+## Backfill (2026-11-30, after SPEC-011 shipped)
+
+Shown the re-built page, the operator named what was missing: a page re-built on a new
+background "is not familiar", so it does not feel like a mirror of what they see. The second
+step changed. In order:
+
+1. The element the screen reader is reading is outlined on the real page, in the developer's
+   own browser, with the screen reader's words in a small label beside it (SPEC-012). This
+   replaces "the whole page drawn up front" above.
+2. After that, a re-built copy of the page in the site's own colours and fonts (a later spec).
+
+Added success criteria for step 1:
+
+- [ ] The developer sees, on their own page, which element the screen reader is on, without
+      looking away to match words to the page.
+- [ ] The outline does not change what the screen reader reads or how the page behaves.
+- [ ] Words the screen reader says about anything else are never put on the page.

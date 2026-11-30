@@ -84,6 +84,34 @@ What to know before you use it:
   what has been spoken so far, in the order it was spoken, so it is not the whole page. It
   knows NVDA's English words with default settings; anything else is shown as plain text, never
   dropped. **Words only** shows the plain list.
+- **Outline on the page what NVDA is reading** (on by default) shows, on the real page, where
+  NVDA is ([SPEC-012](../../docs/specs/SPEC-012-highlight-on-the-real-page.md)). Press the
+  toolbar icon while your page is in front, so the page can be read; then, as NVDA speaks, the
+  element it is reading gets a blue outline and a small dark label with NVDA's exact words.
+  - When a line covers a container and something in it ("main landmark, heading level 1 ..."),
+    the inner element has the solid outline and the container a thin dashed one.
+  - A line NVDA says differently from what the page reading predicted also shows "expected:"
+    and the predicted words.
+  - Text with no box on screen (the usual visually hidden patterns: a 1 pixel clip, a large
+    negative offset) has no outline; the label sits in the top right corner and says "Not
+    visible on screen". Text hidden in other ways, such as zero opacity, is outlined where it
+    is laid out.
+  - The page is never scrolled by the tool. When the element is outside the window the label
+    sits at the top or bottom edge and says so.
+  - Speech that matches no line of the page (another program, another tab) only dims the
+    outline. Those words are never put on the page; they stay in the panel.
+  - The outline is drawn over the page, so it also shows over a fixed header that covers the
+    element. It follows scrolling and resizing; a layout change without either leaves it in
+    place until NVDA speaks again.
+  - The outline is not part of the page for a screen reader: it is hidden from assistive
+    technology, cannot be clicked, and its content cannot be read by the page's scripts.
+  - If the page changes or you move to another page on the same site, it is read again. After
+    a move to another site, press the toolbar icon again.
+  - When you switch to another tab, the panel follows it if you have pressed the toolbar icon
+    on that tab before; if not, the line under the controls asks you to press it.
+  - That line also counts how many of the things NVDA has said matched a line of the page. If
+    most do not match, the page that was read is not the one NVDA is on, or NVDA words this
+    page differently from what the tool predicts.
 - The controls stay at the top while the list grows. Untick **Keep the newest line in view**,
   or just scroll back, to read earlier lines without being pulled down.
 - **Open in a full tab** moves the live view into a browser tab of its own, with room to read
@@ -99,10 +127,12 @@ What to know before you use it:
 ## What it does not do yet
 
 - Follow the page as it changes. It shows the moment you pressed the icon.
-- Highlight a row's element on the page.
+- Highlight a row's element on the page from the three reading views. The live view does
+  outline what NVDA is reading (see above).
 - Read closed shadow roots or frames from another site (those frames are listed as not readable).
 - Firefox.
-- Line up NVDA's real words with the page or with the predicted lines.
+- List where NVDA's real words differ from the predicted lines. The on-page label shows the
+  difference for the line being read, one line at a time.
 
 ## Privacy
 

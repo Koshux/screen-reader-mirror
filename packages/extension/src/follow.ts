@@ -1,8 +1,9 @@
 /**
  * Following NVDA's real speech through the page (SPEC-012). The page is read once and gives
  * the lines NVDA is expected to say; each thing NVDA really says is matched to one of them, so
- * the panel can show where NVDA is and whether it said what was expected. Pure: no DOM.
+ * the element it is reading can be outlined on the page. Pure: no DOM.
  */
+import type { HighlightAnswer, HighlightRequest, ShowRequest } from "./messages";
 
 export interface Match {
   /** The index of the expected line. */
@@ -82,17 +83,73 @@ export function matchUtterance(lines: readonly string[], position: number, said:
   return best >= 0 && bestScore >= ALIKE ? { index: best, exact: false } : null;
 }
 
-/** What has been heard so far, for the progress line. */
-export interface Progress {
-  heard: number;
-  different: number;
-  unexpected: number;
+/** A page that has been read, and how far NVDA has got in it. */
+export interface Following {
+  /** The expected lines, in reading order, each over the nodes [at, end) of the read. */
+  lines: ReadonlyArray<{ text: string; at: number; end: number }>;
+  /** The index of the line matched last, or -1. */
+  position: number;
 }
 
-/** The progress line's words. Not announced: it is shown, never a live region. */
-export function progressText(total: number, progress: Progress): string {
-  const lines = `${progress.heard} of ${total} ${total === 1 ? "line" : "lines"} heard`;
-  const different = progress.different > 0 ? `, ${progress.different} said differently` : "";
-  const unexpected = progress.unexpected > 0 ? `, ${progress.unexpected} not in the page reading` : "";
-  return `${lines}${different}${unexpected}.`;
+/**
+ * What to ask the tab for when NVDA says something, and the position after it. A matched line
+ * is shown with NVDA's own words, and with the expected words too when they differ. Speech that
+ * matches no line only dims what is shown: its words may come from another program or tab, so
+ * they are never sent to the page (AC-9).
+ */
+export function nextRequest(following: Following, said: string): { request: HighlightRequest; position: number } {
+  const match = matchUtterance(following.lines.map((line) => line.text), following.position, said);
+  if (!match) return { request: "dim", position: following.position };
+  const line = following.lines[match.index]!;
+  const request: ShowRequest = { at: line.at, end: line.end, words: said };
+  if (!match.exact) request.expected = line.text;
+  return { request, position: match.index };
+}
+
+/** The shortest time between two reads of the tab that the panel starts by itself. */
+export const REREAD_MS = 3000;
+
+/**
+ * What the panel does with the tab's answer (AC-13). "stale": the page is not the one that was
+ * read, so read it again, unless that was done a moment ago. "refused": the grant from the icon
+ * press has ended, so stop until it is pressed again.
+ */
+export function actionFor(answer: HighlightAnswer | "refused", now: number, lastReread: number): "none" | "reread" | "stop" {
+  if (answer === "refused") return "stop";
+  if (answer === "stale") return now - lastReread >= REREAD_MS ? "reread" : "none";
+  return "none";
+}
+
+/** What has happened since the page was read, for the line under the bar. */
+export interface Tally {
+  matched: number;
+  unmatched: number;
+  /** Utterances in a row, up to now, that matched no line. */
+  missesInARow: number;
+}
+
+/** This many misses in a row, and the page that was read is probably not the one NVDA is on. */
+export const MISSES_FOR_HINT = 4;
+
+export function tallyAfter(tally: Tally, matched: boolean): Tally {
+  return matched
+    ? { matched: tally.matched + 1, unmatched: tally.unmatched, missesInARow: 0 }
+    : { matched: tally.matched, unmatched: tally.unmatched + 1, missesInARow: tally.missesInARow + 1 };
+}
+
+/**
+ * The line under the bar while a page is followed: how many lines were read from it, and how
+ * much of what NVDA has said since belongs to it. When nothing matches for a while it says
+ * what to do. Shown only; the element is not a live region, so NVDA does not announce it.
+ */
+export function followingText(lines: number, tally: Tally): string {
+  const read = `Outlining on the page: ${lines} ${lines === 1 ? "line" : "lines"} read from it.`;
+  const said = tally.matched + tally.unmatched;
+  if (said === 0) return `${read} Move through that page with NVDA.`;
+  const heard = ` Of ${said} ${said === 1 ? "thing" : "things"} NVDA has said since, ${tally.matched} matched a line and ${tally.unmatched} did not.`;
+  const hint =
+    tally.missesInARow >= MISSES_FOR_HINT
+      ? " The last few matched nothing: if NVDA is on another page, or the page has changed a lot, press the toolbar icon while that page is in front."
+      : "";
+  return read + heard + hint;
 }
