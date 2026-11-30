@@ -10,3 +10,4 @@
  */
 export { linearize, interpret, type LinearizeOptions } from "./linearize";
 export type { InterpretationNode, NodeFlags, LiveRegion, Interpretation, Mismatch, MismatchSignal } from "./types";
+export { speak, type SpeakOptions, type Spoken, type SpokenLine } from "./speak";

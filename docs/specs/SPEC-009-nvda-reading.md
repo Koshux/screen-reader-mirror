@@ -1,7 +1,7 @@
 ---
 id: SPEC-009
 title: The NVDA reading, line by line as the Down Arrow moves
-status: draft # recording in; Stage 2.5 review recorded in §11
+status: implemented # core part; AC-6 (extension panel) is a follow-up PR
 journeys: [JNY-008]
 target: core
 created: 2026-11-30
@@ -242,9 +242,9 @@ page's own start and end markers, so no other speech from the operator's session
 - [x] Reference page and recording steps.
 - [x] Operator: first recording (2026-11-30, a first try in Firefox was set aside).
 - [x] `scripts/nvda-log.mjs`; commit the recording; correct §3 to it.
-- [ ] Stage 2.5 spec review.
-- [ ] Event stream; `speak()`; NVDA wording and line model; tests.
-- [ ] ADR-0004, README, `minor` changeset, `pnpm verify`, log, PR.
+- [x] Stage 2.5 spec review.
+- [x] Event stream; `speak()`; NVDA wording and line model; tests.
+- [x] ADR-0004, README, `minor` changeset, `pnpm verify`, log, PR.
 - [ ] Extension panel choice (AC-6), its own PR.
 
 ## 8. Test plan
