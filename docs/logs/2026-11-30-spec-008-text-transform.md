@@ -74,7 +74,7 @@ Stage 5.5 on `git diff origin/main...HEAD`, 2026-11-30.
 
 ## State at end of session
 
-Branch `feat/SPEC-008-text-transform` from `main` at e3dd6a0, pushed; PR open. PR #78 (the
+Branch `feat/SPEC-008-text-transform` from `main` at e3dd6a0, pushed; PR #79 open. PR #78 (the
 extension) is still open; the two do not touch the same files.
 
 ## Hand-off notes
