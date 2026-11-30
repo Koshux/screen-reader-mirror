@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen Reader Mirror</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<h1>Screen Reader Mirror</h1>
+<p class="hint">
+  What a screen reader is given for the page, in reading order. To read a tab, or to read it
+  again after it changes, press the toolbar icon or Alt+Shift+M while that tab is in front.
+</p>
+<p>
+  <label for="mode">Reading follows</label>
+  <select id="mode">
+    <option value="w3c">W3C specifications</option>
+    <option value="chrome">Chrome</option>
+  </select>
+</p>
+<p class="hint">Comparing with a screen reader in Chrome or Edge? Choose Chrome.</p>
+<p id="status" role="status">Nothing read yet.</p>
+<section id="mismatch-section" aria-labelledby="mismatch-heading" hidden>
+  <h2 id="mismatch-heading">Possible mismatches</h2>
+  <p class="hint">Guesses from how the page looks. Check each one; some will be false alarms.</p>
+  <ul id="mismatches"></ul>
+</section>
+<h2 id="list-heading">Reading order</h2>
+<ol id="list" aria-labelledby="list-heading"></ol>
+<script src="panel.js" defer></script>
+</body>
+</html>

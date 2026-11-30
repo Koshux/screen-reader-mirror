@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Screen Reader Mirror",
+  "version": "0.1.0",
+  "description": "Shows what a screen reader is given for the page you are on: roles and accessible names in reading order. Runs in your browser; nothing is sent anywhere.",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Read this page with Screen Reader Mirror"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "permissions": ["activeTab", "scripting", "sidePanel"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 ---
 id: SPEC-002
 title: Browser extension MVP, the live reading in a side panel
-status: spec-reviewed # draft | spec-reviewed | in-progress | done | superseded
+status: implemented # feat/SPEC-002-extension-mvp; draft | spec-reviewed | in-progress | done | superseded
 journeys: [JNY-002]
 target: extension
 created: 2026-06-15
@@ -160,12 +160,13 @@ markup in a name cannot run in the extension's page.
 
 Branch `feat/SPEC-002-extension-mvp` from `main` at e3dd6a0.
 
-- [ ] Package set-up: `tsup`, `tsconfig`, ambient Chrome types, ESLint rule.
-- [ ] `extract.ts`, `read.ts`, `render.ts`, `panel.ts`, `background.ts`, manifest, panel page.
-- [ ] Tests per the plan; `pnpm verify`.
-- [ ] Run the built `extract.js` in headless Chrome on a real-page fixture and compare with
+- [x] Package set-up: `tsup`, `tsconfig`, ambient Chrome types, ESLint rule.
+- [x] `extract.ts`, `read.ts`, `render.ts`, `panel.ts`, `background.ts`, manifest, panel page.
+- [x] Tests per the plan; `pnpm verify`.
+- [x] Run the built `extract.js` in headless Chrome on a real-page fixture and compare with
       core's golden.
-- [ ] README with load-unpacked and NVDA steps; log; PR. Operator: load-unpacked check.
+- [x] README with load-unpacked and NVDA steps; log; PR.
+- [ ] Operator: load-unpacked check with a real press of the icon.
 
 ## 8. Test plan
 

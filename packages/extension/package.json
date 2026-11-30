@@ -1,11 +1,19 @@
 {
   "name": "@screen-reader-mirror/extension",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Browser (MV3) extension target — planned. Thin live-DOM UI over the screen-reader-mirror core engine.",
+  "description": "Chrome and Edge (MV3) extension: a side panel showing what a screen reader is given for the live page, computed in the browser by the screen-reader-mirror engine.",
   "license": "MIT",
   "type": "module",
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "screen-reader-mirror": "workspace:*"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3"
   }
 }
