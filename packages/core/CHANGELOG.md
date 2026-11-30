@@ -1,5 +1,11 @@
 # screen-reader-mirror
 
+## 0.6.1
+
+### Patch Changes
+
+- 98654b4: `speak()` is closer to NVDA on real pages, from a second recording: white space at the edges of a flex item or a link is no longer read, a region named by a heading inside it does not say the name twice, and a link to the page itself is a "same page" link.
+
 ## 0.6.0
 
 ### Minor Changes
