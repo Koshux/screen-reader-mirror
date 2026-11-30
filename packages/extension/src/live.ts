@@ -1,0 +1,138 @@
+/**
+ * The live NVDA view's connection (SPEC-010, ADR-0006). This is the only file in the extension
+ * allowed a network call, and the only address it may use is the user's own machine,
+ * 127.0.0.1: the local helper the user started with `pnpm nvda:listen`. It is called only
+ * after the user chooses the live view and presses Connect.
+ */
+
+export interface Pairing {
+  port: number;
+  code: string;
+}
+
+/** How a connection ended, or failed to start. */
+export type LiveEnd = "stopped" | "unreachable" | "wrong-code" | "locked" | "refused" | "lost";
+
+export interface LiveHandlers {
+  /** The helper accepted the code. `nvda` is NVDA's version when the helper could read it. */
+  onOpen(nvda: string | null): void;
+  /** One thing NVDA said: its separate announcements, in order. */
+  onSpeech(parts: string[]): void;
+  /** NVDA was restarted. */
+  onRestart(): void;
+}
+
+/** Messages from the helper are small; a longer line is not one of ours. */
+const MAX_LINE = 64 * 1024;
+/** The helper pings every 10 seconds; silence for this long means the connection is dead. */
+const SILENCE_MS = 30_000;
+
+/** Read the pairing string the helper prints, "<port>-<code>". Spaces and case are forgiven. */
+export function parsePairing(text: string): Pairing | null {
+  const match = /^(\d{2,5})-([A-Z2-9]{16})$/.exec(text.replace(/\s+/g, "").toUpperCase());
+  if (!match) return null;
+  const port = Number(match[1]);
+  return port >= 1024 && port <= 65535 ? { port, code: match[2]! } : null;
+}
+
+/** The one address this extension connects to. */
+export function speechUrl(port: number): string {
+  return `http://127.0.0.1:${port}/speech`;
+}
+
+/**
+ * Connect to the helper and call the handlers until the connection ends or `signal` aborts.
+ * Never throws; resolves with how it ended.
+ */
+export async function listen(
+  pairing: Pairing,
+  handlers: LiveHandlers,
+  signal: AbortSignal,
+  request: typeof fetch = fetch,
+): Promise<LiveEnd> {
+  let response: Response;
+  try {
+    response = await request(speechUrl(pairing.port), {
+      headers: { Authorization: `Bearer ${pairing.code}` },
+      cache: "no-store",
+      credentials: "omit",
+      signal,
+    });
+  } catch {
+    return signal.aborted ? "stopped" : "unreachable";
+  }
+  if (response.status === 401) return "wrong-code";
+  if (response.status === 429) return "locked";
+  if (!response.ok || !response.body) return "refused";
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = "";
+  let opened = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let silent = false;
+  const watch = (): void => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      silent = true;
+      void reader.cancel();
+    }, SILENCE_MS);
+  };
+  try {
+    watch();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      watch();
+      rest += decoder.decode(value, { stream: true });
+      const lines = rest.split("\n");
+      rest = lines.pop() ?? "";
+      if (rest.length > MAX_LINE) return "refused";
+      for (const line of lines) {
+        const message = parseMessage(line);
+        if (!message) continue;
+        if (message.type === "hello") {
+          opened = true;
+          handlers.onOpen(message.nvda);
+        } else if (!opened) {
+          return "refused"; // not our helper: it greets first
+        } else if (message.type === "speech") {
+          handlers.onSpeech(message.parts);
+        } else if (message.type === "restart") {
+          handlers.onRestart();
+        }
+      }
+    }
+  } catch {
+    // The read failed: aborted by the user, or the helper went away.
+  } finally {
+    clearTimeout(timer);
+  }
+  if (signal.aborted) return "stopped";
+  return opened || silent ? "lost" : "refused";
+}
+
+type Message =
+  | { type: "hello"; nvda: string | null }
+  | { type: "speech"; parts: string[] }
+  | { type: "restart" }
+  | { type: "ping" };
+
+/** A message of the expected shape, or null. Anything else from the stream is ignored. */
+function parseMessage(line: string): Message | null {
+  if (line.trim() === "" || line.length > MAX_LINE) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  if (typeof data !== "object" || data === null) return null;
+  const m = data as Record<string, unknown>;
+  if (m.type === "hello") return { type: "hello", nvda: typeof m.nvda === "string" ? m.nvda.slice(0, 40) : null };
+  if (m.type === "restart" || m.type === "ping") return { type: m.type };
+  if (m.type === "speech" && Array.isArray(m.parts) && m.parts.every((part) => typeof part === "string")) {
+    return { type: "speech", parts: m.parts as string[] };
+  }
+  return null;
+}

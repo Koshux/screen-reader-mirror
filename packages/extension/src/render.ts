@@ -156,6 +156,21 @@ export function renderLines(doc: Document, interpretation: Interpretation, spoke
   });
 }
 
+/**
+ * One list item for one thing the screen reader said, from the live view (SPEC-010 AC-6). The
+ * words are set as text, never parsed as HTML.
+ */
+export function renderUtterance(doc: Document, parts: readonly string[]): HTMLLIElement {
+  const li = doc.createElement("li");
+  li.append(span(doc, "spoken", utteranceText(parts)));
+  return li;
+}
+
+/** The parts as one string: blank parts dropped, each trimmed, joined by a single space. */
+export function utteranceText(parts: readonly string[]): string {
+  return parts.map((part) => part.trim()).filter(Boolean).join(" ");
+}
+
 /** The status line after a successful read of spoken lines: whose words, and how far to trust them. */
 export function spokenSummaryText(interpretation: Interpretation, spoken: SpokenLines): string {
   const lines = count(spoken.lines.length, "line");

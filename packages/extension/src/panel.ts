@@ -4,7 +4,8 @@
  */
 import type { Mode, ReadMessage } from "./messages";
 import { readTab, type ReadResult } from "./read";
-import { renderLines, renderMismatches, renderRows, spokenSummaryText, summaryText, unrecordedText } from "./render";
+import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
+import { listen, parsePairing, type LiveEnd } from "./live";
 
 const MODE_KEY = "mode";
 const REFUSED =
@@ -20,18 +21,46 @@ const listHeading = document.getElementById("list-heading")!;
 const caveat = document.getElementById("caveat")!;
 const unrecorded = document.getElementById("unrecorded")!;
 
+const readingSection = document.getElementById("reading-section")!;
+const liveSection = document.getElementById("live-section")!;
+const transcript = document.getElementById("transcript")!;
+const pairingInput = document.getElementById("pairing") as HTMLInputElement;
+const connectButton = document.getElementById("connect") as HTMLButtonElement;
+const clearButton = document.getElementById("clear") as HTMLButtonElement;
+
+/** What the panel shows: a reading of the tab in one of the modes, or NVDA's live speech. */
+type View = Mode | "live";
 const MODES: readonly Mode[] = ["w3c", "chrome", "nvda"];
 const asMode = (value: string | null): Mode => MODES.find((mode) => mode === value) ?? "w3c";
+const asView = (value: string | null): View => (value === "live" ? "live" : asMode(value));
+
+/** The live view keeps the last items only, in memory (SPEC-010 AC-6). */
+const MAX_TRANSCRIPT = 2000;
+/** Connected and nothing heard for this long: NVDA's logging level may not be set (AC-7). */
+const QUIET_MS = 20_000;
+const LIVE_IDLE = "Not connected. Start the helper, paste its pairing code, and press Connect.";
+const LIVE_ENDS: Readonly<Record<LiveEnd, string>> = {
+  stopped: "Disconnected.",
+  unreachable: "No helper found. Run pnpm nvda:listen in the screen-reader-mirror folder and use the pairing code it prints.",
+  "wrong-code": "The helper did not accept that pairing code. Copy the code from its terminal window again.",
+  locked: "Too many wrong codes. The helper is refusing connections for one minute.",
+  refused: "Something answered at that address, but it is not the helper. Check the pairing code.",
+  lost: "The connection to the helper ended. If you stopped it, start it again and connect with its new code.",
+};
 
 let lastTab: number | undefined;
 let latest = 0;
 
-function storedMode(): Mode {
+function storedView(): View {
   try {
-    return asMode(localStorage.getItem(MODE_KEY));
+    return asView(localStorage.getItem(MODE_KEY));
   } catch {
     return "w3c";
   }
+}
+
+function currentView(): View {
+  return asView(modeSelect.value);
 }
 
 function currentMode(): Mode {
@@ -70,20 +99,116 @@ function show(result: ReadResult, mode: Mode): void {
 
 async function read(tabId: number): Promise<void> {
   lastTab = tabId;
+  if (currentView() === "live") return; // the live view does not read the tab
   const mine = ++latest;
   const mode = currentMode();
   const result = await readTab(chrome.scripting, tabId, mode);
   if (mine === latest) show(result, mode); // a newer read has started: drop this one
 }
 
-modeSelect.value = storedMode();
+// The live view (SPEC-010): NVDA's own words from the local helper. Nothing connects until the
+// user presses Connect, and leaving the view disconnects.
+let connection: AbortController | undefined;
+let quietTimer: ReturnType<typeof setTimeout> | undefined;
+
+function disconnect(): void {
+  connection?.abort();
+  connection = undefined;
+  clearTimeout(quietTimer);
+  connectButton.textContent = "Connect";
+}
+
+function watchQuiet(connectedText: string): void {
+  clearTimeout(quietTimer);
+  quietTimer = setTimeout(() => {
+    status.textContent =
+      "Connected, but NVDA has said nothing for 20 seconds. If you are using it, check that its logging " +
+      "level is Input/output (NVDA Settings, Privacy and security).";
+    quietTimer = undefined;
+  }, QUIET_MS);
+  // Back from the hint: say so once. The status is not touched for each utterance, or NVDA
+  // would read it and feed this view.
+  if (status.textContent !== connectedText && status.textContent?.startsWith("Connected, but")) status.textContent = connectedText;
+}
+
+async function connect(): Promise<void> {
+  const pairing = parsePairing(pairingInput.value);
+  if (!pairing) {
+    status.textContent = "That is not a pairing code. It looks like 51712-K7QFM2XD9TRAB3CE and is printed by pnpm nvda:listen.";
+    return;
+  }
+  disconnect();
+  const mine = new AbortController();
+  connection = mine;
+  connectButton.textContent = "Disconnect";
+  status.textContent = "Connecting.";
+  let connectedText = "";
+  const end = await listen(
+    pairing,
+    {
+      onOpen(nvda) {
+        connectedText = `Connected${nvda ? ` to NVDA ${nvda}` : ""}. Move through a page with NVDA; what it says is listed below.`;
+        status.textContent = connectedText;
+        watchQuiet(connectedText);
+      },
+      onSpeech(parts) {
+        if (utteranceText(parts) === "") return;
+        const item = renderUtterance(document, parts);
+        transcript.append(item);
+        while (transcript.childElementCount > MAX_TRANSCRIPT) transcript.firstElementChild?.remove();
+        item.scrollIntoView({ block: "nearest" });
+        watchQuiet(connectedText);
+      },
+      onRestart() {
+        watchQuiet(connectedText);
+      },
+    },
+    mine.signal,
+  );
+  // Stopped by the user, by leaving the view, or by a newer connection: whoever stopped it
+  // has already set the status.
+  if (end === "stopped" || connection !== mine) return;
+  disconnect();
+  if (currentView() === "live") status.textContent = LIVE_ENDS[end];
+}
+
+function showView(view: View): void {
+  const live = view === "live";
+  liveSection.hidden = !live;
+  readingSection.hidden = live;
+  if (live) {
+    caveat.hidden = true;
+    unrecorded.hidden = true;
+    status.textContent = LIVE_IDLE;
+  } else {
+    disconnect();
+  }
+}
+
+connectButton.addEventListener("click", () => {
+  if (connection) {
+    disconnect();
+    status.textContent = LIVE_ENDS.stopped;
+  } else {
+    void connect();
+  }
+});
+pairingInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !connection) void connect();
+});
+clearButton.addEventListener("click", () => transcript.replaceChildren());
+
+modeSelect.value = storedView();
+showView(currentView());
 modeSelect.addEventListener("change", () => {
+  const view = currentView();
   try {
-    localStorage.setItem(MODE_KEY, currentMode());
+    localStorage.setItem(MODE_KEY, view);
   } catch {
     // The choice still applies for this session.
   }
-  if (lastTab !== undefined) void read(lastTab);
+  showView(view);
+  if (view !== "live" && lastTab !== undefined) void read(lastTab);
 });
 
 chrome.runtime.onMessage.addListener((message) => {

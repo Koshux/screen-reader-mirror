@@ -9,6 +9,7 @@ import {
   renderLines,
   renderMismatches,
   renderRows,
+  renderUtterance,
   spokenSummaryText,
   summaryText,
   unrecordedText,
@@ -96,6 +97,14 @@ describe("the status line (AC-6, AC-9)", () => {
     expect(summaryText({ nodes: [reading.nodes[0]!], mismatches: [reading.mismatches[0]!] }, "w3c")).toBe(
       "Read 1 item, 1 possible mismatch. Reading follows W3C specifications. Showing the last tab read.",
     );
+  });
+});
+
+describe("live utterances (SPEC-010 AC-6)", () => {
+  it("shows what was said as one line of text, never as markup", () => {
+    const item = renderUtterance(document, ["heading", "level 1", " ", "Orders\n", "<img src=x onerror=alert(1)>"]);
+    expect(item.textContent).toBe("heading level 1 Orders <img src=x onerror=alert(1)>");
+    expect(item.querySelector("img")).toBeNull();
   });
 });
 

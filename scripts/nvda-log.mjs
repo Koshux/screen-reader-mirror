@@ -12,60 +12,14 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spokenParts } from "../packages/cli/src/nvda-speech.mjs";
+
+export { spokenParts };
 
 const START = "SRM capture start.";
 const END = "SRM capture end.";
 const here = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = join(here, "..", "packages", "core", "test", "fixtures", "nvda", "nvda-reading.json");
-
-/**
- * The spoken strings in one "Speaking [...]" log line. The list is a Python repr: quoted
- * strings are speech; anything else (LangChangeCommand, CallbackCommand, ...) is a command.
- */
-export function spokenParts(line) {
-  const open = line.indexOf("[");
-  if (!line.startsWith("Speaking ") || open < 0) return null;
-  const parts = [];
-  let i = open + 1;
-  let depth = 0;
-  while (i < line.length) {
-    const ch = line[i];
-    if ((ch === "'" || ch === '"') && depth === 0) {
-      let text = "";
-      i++;
-      while (i < line.length && line[i] !== ch) {
-        if (line[i] === "\\") {
-          const [value, length] = unescape(line, i);
-          text += value;
-          i += length;
-        } else {
-          text += line[i++];
-        }
-      }
-      i++;
-      parts.push(text);
-    } else {
-      // Inside a command's brackets a quoted argument is not speech.
-      if (ch === "(") depth++;
-      else if (ch === ")") depth--;
-      else if ((ch === "'" || ch === '"') && depth > 0) {
-        i++;
-        while (i < line.length && line[i] !== ch) i += line[i] === "\\" ? 2 : 1;
-      }
-      i++;
-    }
-  }
-  return parts;
-}
-
-function unescape(line, i) {
-  const next = line[i + 1];
-  if (next === "n") return ["\n", 2];
-  if (next === "t") return ["\t", 2];
-  if (next === "x") return [String.fromCodePoint(parseInt(line.slice(i + 2, i + 4), 16)), 4];
-  if (next === "u") return [String.fromCodePoint(parseInt(line.slice(i + 2, i + 6), 16)), 6];
-  return [next, 2];
-}
 
 /** The recording in a log's text: the last complete stretch between the two marker lines. */
 export function readRecording(log) {

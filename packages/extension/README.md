@@ -4,7 +4,8 @@ A Chrome and Edge extension (Manifest V3). Press its toolbar icon and a side pan
 screen reader is given for the page you are on: each item's role and accessible name in reading
 order, flags for the common mistakes, and places where the page looks like one thing and the
 markup says another. It works on pages behind a login, because it reads the tab you already have
-open. Nothing is sent anywhere.
+open. Nothing is sent anywhere. With NVDA running, it can also list the words NVDA really says,
+as it says them.
 
 This is an MVP ([SPEC-002](../../docs/specs/SPEC-002-browser-extension-mvp.md)): the panel is
 plain, and it is not in the Chrome Web Store. You load it from this folder.
@@ -50,7 +51,34 @@ recording of NVDA 2026.3.1 with default settings in Chrome 158 on one reference 
 they match line for line. On other pages they may differ, and a difference is worth reporting.
 The panel says so when the page uses something that was not recorded (tables, tabs, dialogs):
 those parts are shown as their content, without the words NVDA adds. The limits are listed in
-the [core README](../core/README.md). Capturing NVDA's speech automatically is later work.
+the [core README](../core/README.md). For NVDA's real words, use the live view below.
+
+## NVDA's real words, live
+
+The fourth choice under **Reading follows**, **NVDA, live (its real words)**, lists everything
+NVDA says as it says it. Nothing is worked out from the page. NVDA can be muted (NVDA+Ctrl+S,
+choose "No speech"): it still reports what it would have said.
+
+A browser extension cannot hear a screen reader, so a small helper on your computer passes the
+words on ([SPEC-010](../../docs/specs/SPEC-010-nvda-live-bridge.md)).
+
+1. In NVDA: Settings, **Privacy and security**, set **Logging level** to **Input/output**.
+2. In a terminal, in the repository folder: `pnpm nvda:listen`. It prints a pairing code.
+3. In the panel: choose **NVDA, live**, paste the pairing code, press **Connect**.
+4. Use NVDA on any page, with any of its commands. Each thing it says is a new line.
+5. When you are done: Ctrl+C in the terminal, and set NVDA's logging level back to **Info**.
+
+What to know before you use it:
+
+- The list shows everything NVDA says in any program while the helper runs, including
+  characters as you type them. Mind this when you share your screen.
+- At the Input/output level, NVDA itself writes your key presses to its log file on your disk
+  (`%TEMP%\nvda.log`). The helper never sends or shows them, but the file holds them until NVDA
+  restarts twice. Switch the level back when you are done.
+- The words stay in the panel, in memory, and are gone when it closes. The helper saves nothing.
+- The pairing code is new every time the helper starts.
+- Checked in Edge. In Chrome the browser may ask once whether the extension may reach your
+  local network; the helper is on your own computer, so the answer is yes.
 
 ## What it does not do yet
 
@@ -58,10 +86,14 @@ the [core README](../core/README.md). Capturing NVDA's speech automatically is l
 - Highlight a row's element on the page.
 - Read closed shadow roots or frames from another site (those frames are listed as not readable).
 - Firefox.
+- Line up NVDA's real words with the page or with the predicted lines.
 
 ## Privacy
 
-The extension makes no network request and has no code that could. It asks for three
-permissions: `activeTab` (one tab, only after you press the icon there), `scripting` (to run the
-engine in that tab), and `sidePanel`. It does not read the page's address or title, and it keeps
-nothing except your choice of reading mode. A test checks all of this on every build.
+Nothing leaves your computer. The extension makes one kind of connection, and only when you
+ask for it: the live view connects to the helper on your own machine (`127.0.0.1`) after you
+press Connect ([ADR-0006](../../docs/decisions/ADR-0006-loopback-bridge-for-live-speech.md)).
+It has no code that could reach any other address. It asks for three permissions: `activeTab`
+(one tab, only after you press the icon there), `scripting` (to run the engine in that tab),
+and `sidePanel`. It does not read the page's address or title, and it keeps nothing except your
+choice of reading mode. A test checks all of this on every build.

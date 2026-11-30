@@ -31,7 +31,8 @@
     "release": "pnpm build && changeset publish",
     "verify": "pnpm typecheck && pnpm lint && pnpm build && pnpm test",
     "ax:compare": "node scripts/ax-compare.mjs",
-    "ax:tree": "node scripts/ax-tree.mjs"
+    "ax:tree": "node scripts/ax-tree.mjs",
+    "nvda:listen": "node packages/cli/src/listen.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
