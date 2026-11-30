@@ -26,6 +26,10 @@ describe("the manifest (AC-8)", () => {
   });
 });
 
+// SPEC-010 AC-8, ADR-0006: one file may connect, and only to the user's own machine.
+const LIVE = "live.ts";
+const ADDRESS = /\b(?:https?|wss?):\/\/[^\s"'`)]+/g;
+
 describe("no network (AC-8)", () => {
   const NETWORK = /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|import\s*\(\s*["'`]https?:/;
   const files = (dir: string, ext: string) =>
@@ -33,16 +37,38 @@ describe("no network (AC-8)", () => {
       ? readdirSync(join(root, dir)).filter((f) => f.endsWith(ext)).map((f) => join(root, dir, f))
       : [];
 
-  it("has no network call in its sources", () => {
+  it("has no network call in its sources, except the one file for the local helper", () => {
     const sources = files("src", ".ts");
     expect(sources.length).toBeGreaterThan(5);
-    for (const file of sources) expect(NETWORK.test(readFileSync(file, "utf8")), file).toBe(false);
+    for (const file of sources) {
+      if (basename(file) === LIVE) continue;
+      const source = readFileSync(file, "utf8");
+      expect(NETWORK.test(source), file).toBe(false);
+      expect(source.match(ADDRESS), file).toBeNull();
+    }
   });
 
-  it("has no network call in the built files, the bundled engine included", () => {
+  it("connects only to 127.0.0.1 in that one file, with a single request", () => {
+    const source = readFileSync(join(root, "src", LIVE), "utf8");
+    expect(source.match(ADDRESS)).toEqual(["http://127.0.0.1:${port}/speech"]);
+    expect(source).not.toMatch(/XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts/);
+    // The request function is named once, as the default the tests replace.
+    expect(source.match(/\bfetch\b/g)).toHaveLength(2); // `typeof fetch = fetch`
+    expect(source.match(/\brequest\(/g)).toHaveLength(1);
+  });
+
+  it("has no network call in the built files, apart from the panel's one address", () => {
     const built = files("dist", ".js");
     expect(built.map((f) => basename(f)).sort()).toEqual(["background.js", "extract.js", "panel.js"]);
-    for (const file of built) expect(NETWORK.test(readFileSync(file, "utf8")), file).toBe(false);
+    for (const file of built) {
+      const code = readFileSync(file, "utf8");
+      if (basename(file) === "panel.js") {
+        expect(code.match(ADDRESS)).toEqual(["http://127.0.0.1:${port}/speech"]);
+        expect(code).not.toMatch(/XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts/);
+      } else {
+        expect(NETWORK.test(code), file).toBe(false);
+      }
+    }
   });
 
   it("loads only its own script and stylesheet in the panel page", () => {
@@ -58,9 +84,27 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("h1")?.textContent).toBe("Screen Reader Mirror");
     expect(document.querySelector('label[for="mode"]')?.textContent).toBe("Reading follows");
     const options = Array.from(document.querySelectorAll("select#mode option"));
-    expect(options.map((o) => o.getAttribute("value"))).toEqual(["w3c", "chrome", "nvda"]);
+    expect(options.map((o) => o.getAttribute("value"))).toEqual(["w3c", "chrome", "nvda", "live"]);
     expect(document.querySelector("ol#list")).not.toBeNull();
     expect(document.querySelector("#status")?.getAttribute("role")).toBe("status");
     expect(document.querySelector("#mismatch-section")?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("has a live view that is hidden at first, with a labelled code field (SPEC-010 AC-5)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    expect(document.querySelector("#live-section")?.hasAttribute("hidden")).toBe(true);
+    expect(document.querySelector('label[for="pairing"]')?.textContent).toBe("Pairing code");
+    expect(document.querySelector("input#pairing")?.getAttribute("autocomplete")).toBe("off");
+    expect(document.querySelector("button#connect")?.textContent).toBe("Connect");
+    expect(document.querySelector("button#clear")).not.toBeNull();
+  });
+
+  it("does not make the transcript a live region, so NVDA does not read its own words back (SPEC-010 AC-6)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const transcript = document.querySelector("ol#transcript")!;
+    for (let el: Element | null = transcript; el; el = el.parentElement) {
+      expect(el.hasAttribute("aria-live"), el.tagName).toBe(false);
+      expect(["status", "alert", "log", "marquee", "timer"]).not.toContain(el.getAttribute("role"));
+    }
   });
 });

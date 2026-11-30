@@ -18,6 +18,7 @@
     <option value="w3c">W3C specifications</option>
     <option value="chrome">Chrome</option>
     <option value="nvda">NVDA (in Chrome)</option>
+    <option value="live">NVDA, live (its real words)</option>
   </select>
 </p>
 <p class="hint">
@@ -31,6 +32,31 @@
   NVDA may say something different.
 </p>
 <p id="unrecorded" class="warn" hidden></p>
+<section id="live-section" aria-labelledby="live-heading" hidden>
+  <h2 id="live-heading">What NVDA is saying</h2>
+  <p class="hint">
+    NVDA's own words, as it says them, from a small helper on this computer. Nothing here is
+    worked out from the page.
+  </p>
+  <ol class="steps">
+    <li>In NVDA: Settings, Privacy and security, set Logging level to Input/output.</li>
+    <li>In a terminal, in the screen-reader-mirror folder, run <code>pnpm nvda:listen</code>.</li>
+    <li>Paste the pairing code it prints here, then press Connect.</li>
+  </ol>
+  <p>
+    <label for="pairing">Pairing code</label>
+    <input id="pairing" type="text" autocomplete="off" spellcheck="false" size="24">
+    <button id="connect" type="button">Connect</button>
+    <button id="clear" type="button">Clear</button>
+  </p>
+  <p class="hint">
+    Everything NVDA says is listed, in any program, including characters you type. It stays in
+    this panel only and is gone when the panel closes. When you are done, stop the helper and
+    set NVDA's logging level back to Info.
+  </p>
+  <ol id="transcript" aria-labelledby="live-heading"></ol>
+</section>
+<div id="reading-section">
 <section id="mismatch-section" aria-labelledby="mismatch-heading" hidden>
   <h2 id="mismatch-heading">Possible mismatches</h2>
   <p class="hint">Guesses from how the page looks. Check each one; some will be false alarms.</p>
@@ -38,6 +64,7 @@
 </section>
 <h2 id="list-heading">Reading order</h2>
 <ol id="list" aria-labelledby="list-heading"></ol>
+</div>
 <script src="panel.js" defer></script>
 </body>
 </html>

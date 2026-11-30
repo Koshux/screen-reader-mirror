@@ -24,7 +24,10 @@ h1 { font-size: 18px; margin: 0 0 8px; }
 h2 { font-size: 15px; margin: 16px 0 6px; }
 p { margin: 6px 0; }
 .hint { color: var(--muted); font-size: 13px; }
-select { font: inherit; }
+select, input, button { font: inherit; }
+input { max-width: 100%; }
+.steps li { border-bottom: 0; padding: 1px 0; }
+code { font-family: ui-monospace, Consolas, monospace; }
 #status { font-weight: 600; }
 ol, ul { margin: 0; padding-left: 2.6em; }
 li { padding: 3px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

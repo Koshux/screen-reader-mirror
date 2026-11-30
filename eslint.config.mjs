@@ -70,4 +70,25 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The one exception (ADR-0006, SPEC-010): the live NVDA view connects to the local helper on
+    // 127.0.0.1, and only this file may. A test checks that no other address appears in it.
+    files: ["packages/extension/src/live.ts"],
+    rules: { "no-restricted-globals": "off" },
+  },
+  {
+    // Node ESM sources of the CLI package (the local helper). Node globals by design.
+    files: ["packages/cli/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly",
+        console: "readonly",
+        Buffer: "readonly",
+        setInterval: "readonly",
+        clearInterval: "readonly",
+        setTimeout: "readonly",
+        URL: "readonly",
+      },
+    },
+  },
 );
