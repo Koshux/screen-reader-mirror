@@ -67,7 +67,7 @@ Stage 5.5 on `git diff origin/main...HEAD`, 2026-11-30.
 
 ## State at end of session
 
-Branch `feat/SPEC-002-extension-mvp` from `main` at e3dd6a0, pushed; PR open, awaiting the
+Branch `feat/SPEC-002-extension-mvp` from `main` at e3dd6a0, pushed; PR #78 open, awaiting the
 operator.
 
 ## Hand-off notes
