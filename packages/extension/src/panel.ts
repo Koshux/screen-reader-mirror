@@ -27,6 +27,7 @@ const transcript = document.getElementById("transcript")!;
 const pairingInput = document.getElementById("pairing") as HTMLInputElement;
 const connectButton = document.getElementById("connect") as HTMLButtonElement;
 const clearButton = document.getElementById("clear") as HTMLButtonElement;
+const pauseButton = document.getElementById("pause") as HTMLButtonElement;
 
 /** What the panel shows: a reading of the tab in one of the modes, or NVDA's live speech. */
 type View = Mode | "live";
@@ -38,6 +39,7 @@ const asView = (value: string | null): View => (value === "live" ? "live" : asMo
 const MAX_TRANSCRIPT = 2000;
 /** Connected and nothing heard for this long: NVDA's logging level may not be set (AC-7). */
 const QUIET_MS = 20_000;
+const LIVE_PAUSED = "Paused. What NVDA says now is not listed, and will not be listed later. Press Resume to carry on.";
 const LIVE_IDLE = "Not connected. Start the helper, paste its pairing code, and press Connect.";
 const LIVE_ENDS: Readonly<Record<LiveEnd, string>> = {
   stopped: "Disconnected.",
@@ -111,15 +113,26 @@ async function read(tabId: number): Promise<void> {
 let connection: AbortController | undefined;
 let quietTimer: ReturnType<typeof setTimeout> | undefined;
 
+let paused = false;
+let connectedText = "";
+
+function setPaused(next: boolean): void {
+  paused = next;
+  pauseButton.textContent = paused ? "Resume" : "Pause";
+}
+
 function disconnect(): void {
   connection?.abort();
   connection = undefined;
   clearTimeout(quietTimer);
   connectButton.textContent = "Connect";
+  pauseButton.disabled = true;
+  setPaused(false);
 }
 
-function watchQuiet(connectedText: string): void {
+function watchQuiet(): void {
   clearTimeout(quietTimer);
+  if (paused) return; // silence is expected while paused
   quietTimer = setTimeout(() => {
     status.textContent =
       "Connected, but NVDA has said nothing for 20 seconds. If you are using it, check that its logging " +
@@ -142,25 +155,27 @@ async function connect(): Promise<void> {
   connection = mine;
   connectButton.textContent = "Disconnect";
   status.textContent = "Connecting.";
-  let connectedText = "";
+  connectedText = "";
   const end = await listen(
     pairing,
     {
       onOpen(nvda) {
         connectedText = `Connected${nvda ? ` to NVDA ${nvda}` : ""}. Move through a page with NVDA; what it says is listed below.`;
         status.textContent = connectedText;
-        watchQuiet(connectedText);
+        pauseButton.disabled = false;
+        watchQuiet();
       },
       onSpeech(parts) {
-        if (utteranceText(parts) === "") return;
+        // Paused: dropped, not held back. What NVDA says elsewhere never reaches the list.
+        if (paused || utteranceText(parts) === "") return;
         const item = renderUtterance(document, parts);
         transcript.append(item);
         while (transcript.childElementCount > MAX_TRANSCRIPT) transcript.firstElementChild?.remove();
         item.scrollIntoView({ block: "nearest" });
-        watchQuiet(connectedText);
+        watchQuiet();
       },
       onRestart() {
-        watchQuiet(connectedText);
+        watchQuiet();
       },
     },
     mine.signal,
@@ -197,6 +212,12 @@ pairingInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !connection) void connect();
 });
 clearButton.addEventListener("click", () => transcript.replaceChildren());
+pauseButton.addEventListener("click", () => {
+  if (!connection) return;
+  setPaused(!paused);
+  status.textContent = paused ? LIVE_PAUSED : connectedText;
+  watchQuiet();
+});
 
 modeSelect.value = storedView();
 showView(currentView());

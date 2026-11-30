@@ -47,11 +47,13 @@
     <label for="pairing">Pairing code</label>
     <input id="pairing" type="text" autocomplete="off" spellcheck="false" size="24">
     <button id="connect" type="button">Connect</button>
+    <button id="pause" type="button" disabled>Pause</button>
     <button id="clear" type="button">Clear</button>
   </p>
   <p class="hint">
     Everything NVDA says is listed, in any program, including characters you type. It stays in
-    this panel only and is gone when the panel closes. When you are done, stop the helper and
+    this panel only and is gone when the panel closes. Press Pause before you work in another
+    program: what NVDA says while paused is dropped. When you are done, stop the helper and
     set NVDA's logging level back to Info.
   </p>
   <ol id="transcript" aria-labelledby="live-heading"></ol>

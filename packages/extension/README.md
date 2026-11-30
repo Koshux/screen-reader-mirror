@@ -75,6 +75,8 @@ What to know before you use it:
 - At the Input/output level, NVDA itself writes your key presses to its log file on your disk
   (`%TEMP%\nvda.log`). The helper never sends or shows them, but the file holds them until NVDA
   restarts twice. Switch the level back when you are done.
+- **Pause** stops the list while you work in another program. What NVDA says while paused is
+  dropped, not held back; **Resume** carries on from that moment.
 - The words stay in the panel, in memory, and are gone when it closes. The helper saves nothing.
 - The pairing code is new every time the helper starts.
 - Checked in Edge. In Chrome the browser may ask once whether the extension may reach your
