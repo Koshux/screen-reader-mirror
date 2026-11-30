@@ -79,8 +79,9 @@ What to know before you use it:
   dropped, not held back; **Resume** carries on from that moment.
 - The words stay in the panel, in memory, and are gone when it closes. The helper saves nothing.
 - The pairing code is new every time the helper starts.
-- Checked in Edge. In Chrome the browser may ask once whether the extension may reach your
-  local network; the helper is on your own computer, so the answer is yes.
+- Checked in Chrome 158 with NVDA 2026.3.1 and in Edge: it connects straight away, with no
+  prompt. If a later browser version asks whether the extension may reach your local network,
+  the helper is on your own computer, so the answer is yes.
 
 ## What it does not do yet
 
