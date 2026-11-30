@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  --fg: #1a1a1a;
+  --bg: #ffffff;
+  --muted: #595959;
+  --line: #d0d0d0;
+  --role: #0b4f9e;
+  --note: #8a2b06;
+  --mark: #fff4d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #ececec;
+    --bg: #1e1e1e;
+    --muted: #b0b0b0;
+    --line: #444444;
+    --role: #8ab8f5;
+    --note: #f2a07a;
+    --mark: #3a3215;
+  }
+}
+body { margin: 0; padding: 12px; font: 14px/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+h1 { font-size: 18px; margin: 0 0 8px; }
+h2 { font-size: 15px; margin: 16px 0 6px; }
+p { margin: 6px 0; }
+.hint { color: var(--muted); font-size: 13px; }
+select { font: inherit; }
+#status { font-weight: 600; }
+ol, ul { margin: 0; padding-left: 2.6em; }
+li { padding: 3px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+li.marked { background: var(--mark); }
+.role { color: var(--role); font-weight: 600; }
+.note { color: var(--note); font-size: 13px; }
+.note::before { content: " ("; }
+.note::after { content: ")"; }
+a { color: var(--role); }

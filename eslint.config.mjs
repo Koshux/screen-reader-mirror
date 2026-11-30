@@ -60,12 +60,13 @@ export default tseslint.config(
     // The core engine must stay client-side and offline. Flag any sign of a network
     // client sneaking in. Targets that legitimately need the network (cli, web server)
     // override this in their own config.
-    files: ["packages/core/**/*.ts"],
+    // The extension bundles the engine and runs in the browser: the same rule applies (SPEC-002 AC-8).
+    files: ["packages/core/**/*.ts", "packages/extension/**/*.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
-        { name: "fetch", message: "core must not make network calls — it runs fully client-side (see ADR-0001)." },
-        { name: "XMLHttpRequest", message: "core must not make network calls — it runs fully client-side (see ADR-0001)." },
+        { name: "fetch", message: "core and the extension must not make network calls — it runs fully client-side (see ADR-0001)." },
+        { name: "XMLHttpRequest", message: "core and the extension must not make network calls — it runs fully client-side (see ADR-0001)." },
       ],
     },
   },
