@@ -210,6 +210,20 @@ anything that is not `display: inline`. Test DOMs such as happy-dom give inline 
 computed display, so there the library spaces them too ("Save now" where a browser gives
 "Savenow").
 
+### Text as the page shows it
+
+Text and names follow CSS `text-transform` (`uppercase`, `lowercase`, `capitalize`) in both
+modes: "Become a member" styled `uppercase` reads "BECOME A MEMBER". Browsers give a screen
+reader the text as shown, and some screen readers spell out capitals, so the difference is
+audible. This is the one place the default goes beyond AccName 1.2, which reads a text node as
+written; it rests on the note in CSS Text 3 that accessibility interfaces may convey the apparent
+casing. Text from an attribute (`aria-label`, `alt`, `title`, `placeholder`, an input's `value`)
+is never changed. Casing uses the nearest `lang` attribute.
+
+Known limit: the casing is laid over the finished name by matching each piece of text. If a
+piece of styled text is left out of a name and an attribute repeats the same words later in that
+name, those words are cased too. Only letter case is affected.
+
 A tool that shows this output should say which mode it shows.
 
 ## API

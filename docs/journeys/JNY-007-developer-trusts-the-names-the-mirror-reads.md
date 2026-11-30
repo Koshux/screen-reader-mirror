@@ -3,7 +3,7 @@ id: JNY-007
 title: A developer trusts the names the mirror reads, word for word
 status: draft # operator confirms at PR review
 persona: Front-end developer on a design-system team who compares the mirror with Chrome-based checks in their build
-related-specs: [SPEC-007]
+related-specs: [SPEC-007, SPEC-008]
 created: 2026-10-28
 ---
 

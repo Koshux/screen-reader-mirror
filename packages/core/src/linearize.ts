@@ -2,9 +2,11 @@ import type { Interpretation, InterpretationNode, LiveRegion, Mismatch, Mismatch
 import { isHiddenFromAT, firstSummaryOf, resolveStyle, type VisibilityOptions } from "./visibility";
 import { liveRegionOf } from "./live";
 import { rulesFor, type BrowserMode } from "./browser";
+import { applyCase, caseOf, langOf } from "./textcase";
 import {
   resolveRole,
   accessibleName,
+  caseName,
   takesNameFromContent,
   isChildrenPresentational,
   isNameProhibited,
@@ -462,6 +464,10 @@ function flushText(walk: Walk): void {
 
 /** Add a piece of text to the pending run; `holder` is the element whose child it is. */
 function appendText(walk: Walk, text: string, holder: Element): void {
+  // The text as the page shows it: the holder's computed text-transform applies (SPEC-008). The
+  // run's last character tells `capitalize` whether this piece continues a word.
+  const kind = /\S/.test(text) ? caseOf(walk.ctx.styleOf(holder)) : null; // blank pieces need no style
+  if (kind) text = applyCase(text, kind, langOf(holder), walk.pending.slice(-1));
   const mm = walk.mm;
   if (mm && /\S/.test(text)) {
     if (!/\S/.test(walk.pending)) {
@@ -509,6 +515,8 @@ function buildNode(el: Element, role: string, tag: string, walk: Walk, live?: Li
   // SVG-AAM 7.1 names any SVG element from its first title child; the name library does this for
   // the svg element only. Chrome agrees.
   if (name === "" && el.namespaceURI === SVG_NS) name = svgTitle(el);
+  // The name as the page shows it: CSS text-transform applies to the text it came from (SPEC-008).
+  name = caseName(el, role, name, ctx);
   const node: InterpretationNode = { role, name, ref: refOf(el, tag, walk) };
   const level = headingLevel(el, role);
   if (level !== undefined) node.level = level;
