@@ -1,7 +1,7 @@
 ---
 id: SPEC-009
 title: The NVDA reading, line by line as the Down Arrow moves
-status: implemented # core part; AC-6 (extension panel) is a follow-up PR
+status: implemented
 journeys: [JNY-008]
 target: core
 created: 2026-11-30
@@ -245,7 +245,7 @@ page's own start and end markers, so no other speech from the operator's session
 - [x] Stage 2.5 spec review.
 - [x] Event stream; `speak()`; NVDA wording and line model; tests.
 - [x] ADR-0004, README, `minor` changeset, `pnpm verify`, log, PR.
-- [ ] Extension panel choice (AC-6), its own PR.
+- [x] Extension panel choice (AC-6), its own PR.
 
 ## 8. Test plan
 
@@ -257,7 +257,7 @@ page's own start and end markers, so no other speech from the operator's session
 | AC-3b | a table and a tablist: content read, roles in `unrecorded`; empty on the reference page | fixture | same |
 | AC-4 | `checkedAgainst` matches the recording's header | unit | same |
 | AC-5 | existing suites unchanged | fixture | all |
-| AC-6 | panel rendering of lines | DOM | `packages/extension/test/render.test.ts` |
+| AC-6 | panel rendering of lines; the built script returns lines in the nvda mode | DOM | `packages/extension/test/render.test.ts`, `extract.test.ts`, `read.test.ts` |
 
 ## 9. Risks & rollback
 

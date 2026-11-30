@@ -37,6 +37,21 @@ describe("dist/extract.js", () => {
     }
   }
 
+  it("returns NVDA's lines over Chrome's reading in the nvda mode (SPEC-009 AC-6)", () => {
+    document.body.innerHTML = readFileSync(join(pages, "issue-tracker.html"), "utf8");
+    const result = extract("nvda");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.interpretation.nodes).toEqual(JSON.parse(readFileSync(join(pages, "issue-tracker.chrome.json"), "utf8")));
+    expect(result.spoken?.checkedAgainst.screenReader).toBe("NVDA");
+    expect(result.spoken!.lines.length).toBeGreaterThan(5);
+    expect(result.spoken!.lines.every((line) => typeof line.text === "string" && line.end <= result.interpretation.nodes.length)).toBe(true);
+    expect("nodes" in result.spoken!).toBe(false); // the nodes are sent once, in the interpretation
+    expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+    // The other modes send no lines.
+    expect(extract("chrome")).not.toHaveProperty("spoken");
+  });
+
   it("returns the error text when the engine throws", () => {
     const body = document.body;
     Object.defineProperty(document, "body", { value: null, configurable: true });

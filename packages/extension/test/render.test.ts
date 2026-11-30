@@ -2,7 +2,17 @@
 /** SPEC-002: the panel's rows and wording, from the engine's output alone. */
 import { describe, it, expect } from "vitest";
 import type { Interpretation } from "screen-reader-mirror";
-import { mismatchText, notesFor, renderMismatches, renderRows, summaryText } from "../src/render";
+import type { SpokenLines } from "../src/messages";
+import {
+  mismatchText,
+  notesFor,
+  renderLines,
+  renderMismatches,
+  renderRows,
+  spokenSummaryText,
+  summaryText,
+  unrecordedText,
+} from "../src/render";
 
 const reading: Interpretation = {
   nodes: [
@@ -85,6 +95,48 @@ describe("the status line (AC-6, AC-9)", () => {
     );
     expect(summaryText({ nodes: [reading.nodes[0]!], mismatches: [reading.mismatches[0]!] }, "w3c")).toBe(
       "Read 1 item, 1 possible mismatch. Reading follows W3C specifications. Showing the last tab read.",
+    );
+  });
+});
+
+describe("spoken lines (SPEC-009 AC-6)", () => {
+  const spoken: SpokenLines = {
+    lines: [
+      { text: "heading level 2 Orders", parts: ["heading", "level 2", "Orders"], at: 0, end: 1 },
+      { text: "Three open", parts: ["Three open"], at: 1, end: 2 },
+      { text: "button <b>Go</b>", parts: ["button", "<b>Go</b>"], at: 2, end: 5 },
+      { text: "Saved", parts: ["Saved"], at: 5, end: 7 },
+    ],
+    checkedAgainst: { screenReader: "NVDA", version: "2026.3.1", browser: "Chrome 158", date: "2026-11-30" },
+    unrecorded: [],
+  };
+
+  it("lists one item per line with the engine's words, as text", () => {
+    const items = renderLines(document, reading, spoken);
+    expect(items.map((li) => li.id)).toEqual(["line-1", "line-2", "line-3", "line-4"]);
+    expect(items.map((li) => li.textContent)).toEqual(["heading level 2 Orders", "Three open", "button <b>Go</b>", "Saved"]);
+    expect(items[2]!.querySelector("b")).toBeNull(); // page text is never parsed as HTML
+  });
+
+  it("marks the lines that speak a node a mismatch covers, and links each mismatch to them", () => {
+    const items = renderLines(document, reading, spoken);
+    expect(items.map((li) => li.className)).toEqual(["", "marked", "", "marked"]);
+    const found = renderMismatches(document, reading, spoken);
+    expect(found.map((li) => li.querySelector("a")?.textContent ?? null)).toEqual(["Line 2", "Line 4", null]);
+    expect(found.map((li) => li.querySelector("a")?.getAttribute("href") ?? null)).toEqual(["#line-2", "#line-4", null]);
+    expect(found[2]!.textContent).toContain("In a <div> that no line speaks.");
+  });
+
+  it("says whose words they are, and names the recording", () => {
+    expect(spokenSummaryText(reading, spoken)).toBe(
+      "Read 4 lines, 3 possible mismatches. Words as NVDA 2026.3.1 says them in Chrome 158, one line for each press of the Down Arrow. Showing the last tab read.",
+    );
+  });
+
+  it("says so when the page uses roles with no recorded words", () => {
+    expect(unrecordedText(spoken)).toBe("");
+    expect(unrecordedText({ ...spoken, unrecorded: ["table", "row"] })).toBe(
+      "Incomplete on this page. There is no recording yet of how NVDA reads: table, row. Those parts are shown as their content, without the words it adds.",
     );
   });
 });

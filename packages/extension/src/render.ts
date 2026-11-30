@@ -4,9 +4,9 @@
  * never parsed as HTML (AC-8).
  */
 import type { Interpretation, InterpretationNode, Mismatch } from "screen-reader-mirror";
-import type { Mode } from "./messages";
+import type { Mode, SpokenLines } from "./messages";
 
-export const MODE_LABELS: Readonly<Record<Mode, string>> = { w3c: "W3C specifications", chrome: "Chrome" };
+export const MODE_LABELS: Readonly<Record<Mode, string>> = { w3c: "W3C specifications", chrome: "Chrome", nvda: "NVDA (in Chrome)" };
 
 // Core may add kinds and signals in a minor release; an unknown one is shown as its identifier.
 const KIND_LABELS: Readonly<Record<string, string>> = {
@@ -92,12 +92,26 @@ export function mismatchText(mismatch: Mismatch): string {
   return signals ? `${kind}: ${signals}.` : `${kind}.`;
 }
 
-/** One list item per mismatch, with a link to the first row it covers. */
-export function renderMismatches(doc: Document, interpretation: Interpretation): HTMLLIElement[] {
+/**
+ * One list item per mismatch, with a link to the first row it covers. When the list shows spoken
+ * lines, the link goes to the lines that speak those nodes instead.
+ */
+export function renderMismatches(doc: Document, interpretation: Interpretation, spoken?: SpokenLines): HTMLLIElement[] {
   return interpretation.mismatches.map((mismatch) => {
     const li = doc.createElement("li");
     li.append(`${mismatchText(mismatch)} `);
-    if (mismatch.end > mismatch.at) {
+    if (spoken) {
+      const covered = linesFor(spoken, mismatch.at, mismatch.end);
+      if (covered.length > 0) {
+        const [first, last] = [covered[0]!, covered[covered.length - 1]!];
+        const link = doc.createElement("a");
+        link.href = `#${lineId(first)}`;
+        link.textContent = last > first ? `Lines ${first + 1} to ${last + 1}` : `Line ${first + 1}`;
+        li.append(link);
+      } else {
+        li.append(`In a <${mismatch.ref.tag}> that no line speaks.`);
+      }
+    } else if (mismatch.end > mismatch.at) {
       const link = doc.createElement("a");
       link.href = `#${rowId(mismatch.at)}`;
       const several = mismatch.end - mismatch.at > 1;
@@ -108,6 +122,55 @@ export function renderMismatches(doc: Document, interpretation: Interpretation):
     }
     return li;
   });
+}
+
+/** The id of the list item for the spoken line at `index`; lines are numbered from 1. */
+export function lineId(index: number): string {
+  return `line-${index + 1}`;
+}
+
+/** The lines whose nodes overlap [at, end); none for an empty range. */
+function linesFor(spoken: SpokenLines, at: number, end: number): number[] {
+  const found: number[] = [];
+  if (end <= at) return found;
+  spoken.lines.forEach((line, index) => {
+    if (line.at < end && line.end > at) found.push(index);
+  });
+  return found;
+}
+
+/**
+ * One list item per spoken line, in order: what the screen reader says on one press of the Down
+ * Arrow (SPEC-009 AC-6). The words are the engine's; nothing is rephrased here. Lines that speak
+ * a node a mismatch covers are marked.
+ */
+export function renderLines(doc: Document, interpretation: Interpretation, spoken: SpokenLines): HTMLLIElement[] {
+  const marked = new Set<number>();
+  for (const m of interpretation.mismatches) for (const index of linesFor(spoken, m.at, m.end)) marked.add(index);
+  return spoken.lines.map((line, index) => {
+    const li = doc.createElement("li");
+    li.id = lineId(index);
+    if (marked.has(index)) li.className = "marked";
+    li.append(span(doc, "spoken", line.text));
+    return li;
+  });
+}
+
+/** The status line after a successful read of spoken lines: whose words, and how far to trust them. */
+export function spokenSummaryText(interpretation: Interpretation, spoken: SpokenLines): string {
+  const lines = count(spoken.lines.length, "line");
+  const mismatches = count(interpretation.mismatches.length, "possible mismatch", "possible mismatches");
+  const { screenReader, version, browser } = spoken.checkedAgainst;
+  return `Read ${lines}, ${mismatches}. Words as ${screenReader} ${version} says them in ${browser}, one line for each press of the Down Arrow. Showing the last tab read.`;
+}
+
+/**
+ * What to say when the page uses roles the recording has no words for, or "" when it uses none.
+ * Those parts are read as content with no role word, so the list is incomplete there.
+ */
+export function unrecordedText(spoken: SpokenLines): string {
+  if (spoken.unrecorded.length === 0) return "";
+  return `Incomplete on this page. There is no recording yet of how ${spoken.checkedAgainst.screenReader} reads: ${spoken.unrecorded.join(", ")}. Those parts are shown as their content, without the words it adds.`;
 }
 
 function span(doc: Document, className: string, text: string): HTMLSpanElement {
