@@ -1,0 +1,56 @@
+<!--
+  SPEC-008: text and names follow CSS text-transform. One source for two checks:
+  - Chrome: `pnpm ax:compare packages/core/test/fixtures/probes/text-transform.html`.
+  - Unit tests: test/text-transform.test.ts loads one case at a time by its data-case.
+  The style block sits outside every case root; the test DOM applies it when the page is loaded.
+-->
+<style>
+  .upper { text-transform: uppercase; }
+  .lower { text-transform: lowercase; }
+  .cap { text-transform: capitalize; }
+  .none { text-transform: none; }
+  .small { font-variant: small-caps; }
+  /* The test DOM gives a span no display, and the name library then spaces it (SPEC-007 AC-7). */
+  .cap span { display: inline; }
+</style>
+
+<div data-case="runs">
+  <p class="upper">Opening soon</p>
+  <p class="lower">LOUD Words</p>
+  <p class="cap">malta residents</p>
+  <p class="upper">shown <span class="none">As Written</span> here</p>
+  <p class="upper">before<span class="lower">MID</span>after</p>
+  <p class="small">Small caps</p>
+  <p>Plain text</p>
+</div>
+
+<div data-case="names">
+  <a href="#tt-a" class="upper">Become a member</a>
+  <button class="upper">Save <span class="none">draft</span></button>
+  <h3 class="upper">Harm<br>reduction<br>first</h3>
+  <label class="upper">Email <input type="text"></label>
+  <span id="tt-total" class="upper">Total due</span><input type="text" aria-labelledby="tt-total">
+  <table><caption class="upper">Prices</caption><tr><th>Item</th><th>Cost</th></tr><tr><td>Tea</td><td class="upper">two</td></tr></table>
+  <fieldset><legend class="upper">Delivery</legend><input type="text" aria-label="Street"></fieldset>
+</div>
+
+<div data-case="attributes">
+  <button class="upper" aria-label="Close panel">x</button>
+  <a href="#tt-b" class="upper"><img src="logo.png" alt="Logo mark"> home</a>
+  <input type="text" class="upper" placeholder="Search here">
+  <input type="text" class="upper" title="Tip text">
+  <input type="submit" class="upper" value="Send it">
+</div>
+
+<div data-case="capitalize">
+  <p class="cap">e-mail it's o'clock 3rd über_x (malta) a.b</p>
+  <p class="cap">ma<b>lta</b> island</p>
+  <h3 class="cap">getting <em>started</em> now</h3>
+  <button class="cap">sign <span>in</span>to it</button>
+</div>
+
+<div data-case="language">
+  <p class="upper" lang="tr">istanbul</p>
+  <p class="upper">straße</p>
+  <p class="upper" lang="not a tag">plain</p>
+</div>

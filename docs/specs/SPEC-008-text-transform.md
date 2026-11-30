@@ -1,7 +1,7 @@
 ---
 id: SPEC-008
 title: Text and names follow CSS text-transform
-status: spec-reviewed # draft | spec-reviewed | in-progress | done | superseded
+status: implemented # feat/SPEC-008-text-transform; draft | spec-reviewed | in-progress | done | superseded
 journeys: [JNY-007]
 target: core
 created: 2026-11-30
@@ -143,11 +143,11 @@ No network. Reads computed style and `lang` already available in the DOM. Nothin
 
 Branch `feat/SPEC-008-text-transform` from `main` at e3dd6a0.
 
-- [ ] `textcase.ts`.
-- [ ] `appendText` and `buildNode`; `caseName` in `roles.ts`.
-- [ ] Probe page and tests.
-- [ ] Oracle on the probe page and the four real pages; goldens unchanged.
-- [ ] README, `patch` changeset, `pnpm verify`, log.
+- [x] `textcase.ts`.
+- [x] `appendText` and `buildNode`; `caseName` in `roles.ts`.
+- [x] Probe page and tests.
+- [x] Oracle on the probe page and the four real pages; goldens unchanged.
+- [x] README, `patch` changeset, `pnpm verify`, log.
 
 ## 8. Test plan
 

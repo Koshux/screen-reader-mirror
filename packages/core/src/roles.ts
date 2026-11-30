@@ -2,6 +2,7 @@ import { roles } from "aria-query";
 import { computeAccessibleName } from "dom-accessibility-api";
 import { firstSummaryOf, isHiddenFromAT, resolveStyle } from "./visibility";
 import { rulesFor, type BrowserRules } from "./browser";
+import { applyCase, caseOf, langOf, type TextCase } from "./textcase";
 
 /**
  * Role resolution for the interpretation (SPEC-001 §3).
@@ -792,6 +793,79 @@ export function rowInGrid(row: Element, ctx: RoleContext): boolean {
     if (role !== null && !ROW_ANCESTORS_CHROME_SKIPS.has(role)) return false;
   }
   return false;
+}
+
+// Elements named by a child's text: HTML-AAM takes the name of a table, fieldset, or figure from it.
+const NAMING_CHILD: Readonly<Record<string, string>> = { table: "caption", fieldset: "legend", figure: "figcaption" };
+
+interface TextPiece {
+  text: string;
+  kind: TextCase | null;
+  lang: string | undefined;
+}
+
+/**
+ * The name with CSS `text-transform` laid over it (SPEC-008 AC-2, AC-3). The name library reads
+ * text nodes as written and has no hook for them, so the casing is applied to the finished name:
+ * each text node the name can come from is looked for in it, in order, and replaced by its cased
+ * text. Text from an attribute (aria-label, alt, title, placeholder, value) is in no text node
+ * and stays as written, as in Chrome's tree.
+ */
+export function caseName(el: Element, role: string, name: string, ctx: RoleContext): string {
+  if (name === "") return name;
+  const referenced = labelledbyElements(el);
+  if (referenced.length === 0 && (el.getAttribute("aria-label") ?? "").trim() !== "") return name;
+  const pieces: TextPiece[] = [];
+  for (const source of referenced.length > 0 ? referenced : nameTextSources(el, role, ctx)) {
+    collectTextPieces(source, ctx, pieces);
+  }
+  if (!pieces.some((p) => p.kind)) return name;
+
+  let out = name;
+  let from = 0;
+  for (const piece of pieces) {
+    const at = out.indexOf(piece.text, from);
+    if (at < 0) continue; // not part of the name: left out by a rule, or replaced by a label
+    const cased = applyCase(piece.text, piece.kind, piece.lang, out.charAt(at - 1));
+    out = out.slice(0, at) + cased + out.slice(at + piece.text.length);
+    from = at + cased.length;
+  }
+  return out;
+}
+
+/** The elements whose text a name can come from when no aria-labelledby names it. */
+function nameTextSources(el: Element, role: string, ctx: RoleContext): Element[] {
+  const sources: Element[] = Array.from((el as HTMLInputElement).labels ?? []);
+  if (takesNameFromContent(role, ctx.rules)) sources.push(el);
+  const naming = NAMING_CHILD[el.tagName.toLowerCase()];
+  if (naming) {
+    const child = Array.from(el.children).find((c) => c.tagName.toLowerCase() === naming);
+    if (child) sources.push(child);
+  }
+  return sources;
+}
+
+function labelledbyElements(el: Element): Element[] {
+  const root = el.getRootNode() as Partial<Pick<Document, "getElementById">>;
+  if (typeof root.getElementById !== "function") return [];
+  const ids = (el.getAttribute("aria-labelledby") ?? "").trim().split(/\s+/).filter(Boolean);
+  const found = ids.map((id) => root.getElementById!(id)).filter((e): e is HTMLElement => e !== null);
+  return Array.from(new Set(found));
+}
+
+/** The text nodes under an element, in order, each with its holder's case; hidden subtrees left out. */
+function collectTextPieces(el: Element, ctx: RoleContext, out: TextPiece[]): void {
+  let kind: TextCase | null | undefined;
+  for (const child of Array.from(el.childNodes)) {
+    if (child.nodeType === 3) {
+      const text = (child.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (text === "") continue;
+      if (kind === undefined) kind = caseOf(ctx.styleOf(el));
+      out.push({ text, kind, lang: kind ? langOf(el) : undefined });
+    } else if (child.nodeType === 1 && !isHiddenFromAT(child as Element, { getComputedStyle: ctx.styleOf })) {
+      collectTextPieces(child as Element, ctx, out);
+    }
+  }
 }
 
 /** True if the author supplied a name source: aria-label, aria-labelledby, or title. */
