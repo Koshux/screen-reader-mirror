@@ -32,38 +32,27 @@ code { font-family: ui-monospace, Consolas, monospace; }
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: 4px 0; }
 /* The same page opened in a tab of its own: room to read the drawing as a page. */
 body.wide { max-width: 1000px; margin: 0 auto; padding: 16px 24px; font-size: 16px; }
-body.wide .m-heading { font-size: 22px; }
-body.wide .m-heading[data-level="1"] { font-size: 30px; }
-body.wide .m-heading[data-level="2"] { font-size: 24px; }
-body.wide .m-heading[data-level="3"] { font-size: 19px; }
-body.wide .m-chip, body.wide .m-input { font-size: 15px; }
+body.wide .page-html { font-size: 18px; padding: 24px 32px; }
 body.wide #popout { display: none; }
 /* In the full tab the set-up text makes way for the drawing; the controls stay. */
 body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint) { display: none; }
 .views { border: 1px solid var(--line); margin: 8px 0; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .views legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
-/* The mirror drawing (SPEC-011), after the handoff's MirrorView: landmark labels as rules,
-   headings large, controls as outlined chips, an image with no alt as a dashed box. */
-.mirror { list-style: none; padding-left: 0; }
-.mirror li.m-row { border-bottom: 0; padding: 4px 4px 4px calc(4px + var(--depth, 0) * 14px); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-.m-tag { font: 11px ui-monospace, Consolas, monospace; color: var(--muted); }
-.m-landmark, .m-enter, .m-exit { font: 11px ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.m-landmark { flex-basis: 100%; border-bottom: 1px solid var(--line); padding-bottom: 3px; margin-top: 8px; }
-.m-exit { opacity: .75; }
-.m-heading { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-weight: 600; font-size: 18px; line-height: 1.2; }
-.m-heading[data-level="1"] { font-size: 22px; }
-.m-heading[data-level="2"] { font-size: 19px; }
-.m-heading[data-level="3"] { font-size: 16px; }
-.m-heading[data-level="4"], .m-heading[data-level="5"], .m-heading[data-level="6"] { font-size: 14px; }
-.m-link, .m-control { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
-.m-link-text { color: var(--role); text-decoration: underline; }
-.m-chip { border: 1px solid var(--role); border-radius: 6px; padding: 1px 8px; font-size: 13px; color: var(--role); }
-.m-chip.m-image { border-color: var(--muted); color: var(--fg); }
-.m-chip.m-dashed { border: 1px dashed var(--muted); color: var(--muted); }
-.m-input { display: inline-block; min-width: 7em; min-height: 1.5em; border: 1px solid var(--muted); border-radius: 4px; padding: 0 6px; font-size: 13px; }
-.m-check { font-family: ui-monospace, Consolas, monospace; }
-.m-flag { background: var(--mark); color: var(--note); border-radius: 999px; padding: 0 8px; font-size: 12px; }
-.m-separator { flex-basis: 100%; border-top: 1px solid var(--muted); font: 11px ui-monospace, Consolas, monospace; color: var(--muted); padding-top: 2px; }
+/* The re-built page (SPEC-011): real HTML from NVDA's words, shown as a page with its CSS
+   removed. Inside it the panel's own styles are undone, so the browser's defaults apply. */
+.page-html { background: #ffffff; color: #111111; border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; margin-top: 8px; min-height: 6em; color-scheme: light; font: 16px/1.5 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
+.page-html * { all: revert; }
+.page-html ul { list-style: none; padding-left: 1.5em; } /* NVDA says the bullet itself */
+.page-html a { color: #0b4f9e; }
+.page-html .said { font: 11px ui-monospace, Consolas, monospace; color: #5a5a5a; font-weight: normal; letter-spacing: 0; }
+.page-html div.said { text-transform: uppercase; letter-spacing: .06em; margin: .6em 0 .2em; }
+.page-html .landmark { border-top: 2px solid #9aa0a6; margin-top: 1em; padding-top: .2em; }
+.page-html .landmark:first-child { margin-top: 0; }
+.page-html .image { display: inline-block; border: 1px solid #767676; background: #f1f1f1; padding: 2px 8px; font: 13px system-ui, sans-serif; }
+.page-html .image.missing { border-style: dashed; color: #5a5a5a; }
+.page-html mark { background: #fff1b8; color: #5a3d00; border-radius: 999px; padding: 0 8px; font: 12px system-ui, sans-serif; }
+.page-html p.heading { font-weight: bold; }
+.page-html li:has(> h1, > h2, > h3, > h4, > h5, > h6) > :is(h1, h2, h3, h4, h5, h6) { margin: .4em 0; }
 #status { font-weight: 600; }
 ol, ul { margin: 0; padding-left: 2.6em; }
 li { padding: 3px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

@@ -42,6 +42,25 @@ about 400 pixels wide, too narrow to read a re-built page.
   never started, because the page was not at its end when the first line arrived.
 - Not checked: on screen with a running NVDA (the operator's check).
 
+## Second round the same evening: real HTML, and a wrong drawing (operator)
+
+With the add-on connected the operator sent a screenshot: headings read "level 1 James Lanzon",
+links "(no text)", and said "I expected an html output", "still premature for devs".
+
+- **The wrong drawing** was a fault between the add-on and the parser. NVDA hands an add-on the
+  speech sequence before it removes empty strings; the log, which the parser was written from,
+  is written after. The parser reads a blank as "this control is empty", so every empty string
+  broke a heading or a link. Fixed in the add-on (0.1.2: empty strings are not passed on; a
+  string of one space, which NVDA does speak, is) and in the panel (`live.ts` drops them too).
+- **Real HTML.** The chip drawing is replaced by `mirrorPage.ts`, which builds real elements,
+  nested as NVDA enters and leaves containers. The container is `inert`, which keeps focus and
+  screen readers out, so the earlier reason for avoiding real elements no longer applies.
+  SPEC-011 AC-3 and AC-5 are rewritten; `renderMirrorRow` and the indent helpers are removed.
+- Tests: the page builder is tested on every line of the recording (every page word present;
+  real headings and lists made), on nesting and closing, on flags, and on markup in speech
+  staying text. Seen in headless Edge: a white, unstyled page with a real `h1`, links, a list,
+  an input, a check box, a select, an empty button flagged "no name".
+
 ## Self code review
 
 Stage 5.5, 2026-11-30. HIGH: none. LOW, kept: the set-up text in the full tab is hidden with

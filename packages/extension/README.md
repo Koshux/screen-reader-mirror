@@ -75,10 +75,11 @@ What to know before you use it:
 - At the Input/output level, NVDA itself writes your key presses to its log file on your disk
   (`%TEMP%\nvda.log`). The helper never sends or shows them, but the file holds them until NVDA
   restarts twice. Switch the level back when you are done.
-- **Mirror, drawn from its words** (the default) draws each thing NVDA says as what it
-  described: a landmark as a labelled rule, a heading as a heading, a link as a link, a button
-  as a button, an image with no alt as a dashed box marked "no alt". It is built from NVDA's
-  words alone ([SPEC-011](../../docs/specs/SPEC-011-live-mirror-drawing.md)). It shows only
+- **Page, re-built from its words** (the default) builds a plain HTML page from what NVDA
+  says: a heading it announced becomes a real heading, a link a link, a list a list, a button a
+  button, a field a field with its value, an image with no alt a dashed box marked "no alt".
+  It looks like the page with its CSS removed. It cannot be clicked, and a screen reader does
+  not read it (the same content is in **Words only**). It is built from NVDA's words alone ([SPEC-011](../../docs/specs/SPEC-011-live-mirror-drawing.md)). It shows only
   what has been spoken so far, in the order it was spoken, so it is not the whole page. It
   knows NVDA's English words with default settings; anything else is shown as plain text, never
   dropped. **Words only** shows the plain list.

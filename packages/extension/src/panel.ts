@@ -4,9 +4,10 @@
  */
 import type { Mode, ReadMessage } from "./messages";
 import { readTab, type ReadResult } from "./read";
-import { renderLines, renderMirrorRow, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
+import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
 import { listen, parsePairing, type LiveEnd } from "./live";
-import { depthAfter, depthFor, mirrorPieces } from "./mirror";
+import { mirrorPieces } from "./mirror";
+import { MirrorPage } from "./mirrorPage";
 
 const MODE_KEY = "mode";
 const REFUSED =
@@ -52,8 +53,8 @@ followBox.addEventListener("change", () => {
 });
 /** The pairing code of the current connection, for a tab opened from this panel. */
 let currentPairing = "";
-/** How deep in lists and regions the mirror drawing is, from what NVDA has said so far. */
-let mirrorDepth = 0;
+/** The page re-built from what NVDA has said so far. */
+const page = new MirrorPage(mirror);
 
 /** What the panel shows: a reading of the tab in one of the modes, or NVDA's live speech. */
 type View = Mode | "live";
@@ -201,12 +202,10 @@ async function connect(): Promise<void> {
         // Both lists are kept, so switching between them loses nothing.
         const item = renderUtterance(document, parts);
         transcript.append(item);
-        const pieces = mirrorPieces(parts);
-        const drawn = renderMirrorRow(document, pieces, depthFor(mirrorDepth, pieces));
-        mirrorDepth = depthAfter(mirrorDepth, pieces);
-        mirror.append(drawn);
+        // A very long session starts the page again, so it does not grow without end.
+        if (page.count >= MAX_TRANSCRIPT) page.clear();
+        page.add(mirrorPieces(parts));
         while (transcript.childElementCount > MAX_TRANSCRIPT) transcript.firstElementChild?.remove();
-        while (mirror.childElementCount > MAX_TRANSCRIPT) mirror.firstElementChild?.remove();
         // Follow the newest line only when asked to, and only when the reader is already at
         // the end: scrolling back to read is never undone by the next line.
         if (followBox.checked && pinned) window.scrollTo(0, document.documentElement.scrollHeight);
@@ -251,8 +250,7 @@ pairingInput.addEventListener("keydown", (event) => {
 });
 clearButton.addEventListener("click", () => {
   transcript.replaceChildren();
-  mirror.replaceChildren();
-  mirrorDepth = 0;
+  page.clear();
 });
 for (const choice of liveViewChoices) {
   choice.addEventListener("change", () => {

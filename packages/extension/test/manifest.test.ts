@@ -108,6 +108,13 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("button#pause")?.hasAttribute("disabled")).toBe(true);
   });
 
+  it("keeps the re-built page out of reach of focus and of screen readers (SPEC-011 AC-5)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    // Real headings, links, and buttons live in it; `inert` keeps NVDA from reading its own
+    // output back, and keeps the Tab key out.
+    expect(document.querySelector("div#mirror")?.hasAttribute("inert")).toBe(true);
+  });
+
   it("does not make the transcript a live region, so NVDA does not read its own words back (SPEC-010 AC-6)", () => {
     document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
     const transcript = document.querySelector("ol#transcript")!;

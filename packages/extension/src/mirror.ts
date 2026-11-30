@@ -173,27 +173,3 @@ function parseFrom(words: string[], from: number, to: number): Piece[] {
   }
   return out;
 }
-
-/**
- * How deep in containers the drawing is after these pieces, given the depth before them. Lists,
- * regions, groups, quotes, and figures indent what is inside them; "out of ..." ends that.
- * Landmarks do not nest in speech (NVDA says nothing on leaving one), so they do not indent.
- */
-export function depthAfter(depth: number, pieces: readonly Piece[]): number {
-  for (const piece of pieces) {
-    if (piece.kind === "enter") depth++;
-    else if (piece.kind === "exit" && CONTAINERS.has(piece.label)) depth = Math.max(0, depth - 1);
-    else if (piece.kind === "landmark") depth = 0;
-  }
-  return depth;
-}
-
-/** The depth at which a row of these pieces is drawn: exits at its start come first. */
-export function depthFor(depth: number, pieces: readonly Piece[]): number {
-  for (const piece of pieces) {
-    if (piece.kind === "exit") depth = CONTAINERS.has(piece.label) ? Math.max(0, depth - 1) : depth;
-    else if (piece.kind === "landmark") return 0;
-    else break;
-  }
-  return depth;
-}
