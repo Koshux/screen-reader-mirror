@@ -104,6 +104,8 @@ export function nvdaLines(input: ProfileInput): { lines: ProfileLine[]; unrecord
   let pendingSpace = false;
   let afterAtomic = false;
   let afterBlock = true;
+  let atBoxStart = true; // nothing has been read yet in the block box just entered
+  let endsInSpace = false; // the last page text on the line ended in a space
   // Elements now open.
   const repeating: string[][] = []; // entry words of open headings
   let repeatDue = false;
@@ -120,20 +122,31 @@ export function nvdaLines(input: ProfileInput): { lines: ProfileLine[]; unrecord
   const closeLine = (reason: "block" | "break" | "wrap" | "end"): void => {
     pendingSpace = false;
     if (!hasContent) return;
-    const last = parts[parts.length - 1];
-    if (last?.joins && reason !== "wrap") last.text = last.text.replace(/ +$/, "");
-    if (last?.joins && reason === "break") last.text += "\n";
+    const last = lastText();
+    if (last && reason !== "wrap") last.text = last.text.replace(/ +$/, "");
+    if (last && reason === "break") last.text += "\n";
     const at = low === Infinity ? (lines[lines.length - 1]?.end ?? 0) : low;
     const floor = lines[lines.length - 1]?.at ?? 0;
     lines.push({ parts: parts.filter((p) => p.text !== "").map((p) => p.text), at: Math.max(at, floor), end: Math.max(high + 1, at, floor) });
     parts = [];
     hasContent = false;
+    endsInSpace = false;
     length = 0;
     low = Infinity;
     high = -1;
     afterAtomic = false;
     afterBlock = true;
     repeatDue = repeating.length > 0;
+  };
+
+  /** The line's last piece of page text, when nothing spoken comes after it. */
+  const lastText = (): Part | undefined => {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const part = parts[i]!;
+      if (part.text === "") continue; // a split marker
+      return part.joins ? part : undefined;
+    }
+    return undefined;
   };
 
   /** A heading's words come first on each further line it spans (R3). */
@@ -156,6 +169,8 @@ export function nvdaLines(input: ProfileInput): { lines: ProfileLine[]; unrecord
     hasContent = true;
     afterAtomic = true;
     afterBlock = false;
+    atBoxStart = false;
+    endsInSpace = false;
     pendingSpace = false;
   };
 
@@ -168,6 +183,8 @@ export function nvdaLines(input: ProfileInput): { lines: ProfileLine[]; unrecord
     hasContent = true;
     afterAtomic = false;
     afterBlock = false;
+    atBoxStart = false;
+    endsInSpace = piece.endsWith(" ");
   };
 
   const text = (event: TextEvent): void => {
@@ -187,8 +204,9 @@ export function nvdaLines(input: ProfileInput): { lines: ProfileLine[]; unrecord
       piece = piece.slice(1);
       space = true;
     }
-    const last = parts[parts.length - 1];
-    if (!hasContent || (last?.joins && last.text.endsWith(" "))) space = false;
+    // White space collapses as the page shows it: none at the start of a line or of a block
+    // box (a flex item), and none where the text before already ended in a space (R25).
+    if (!hasContent || atBoxStart || endsInSpace) space = false;
     piece = (space ? " " : "") + piece;
     // Wrap at a word so no line passes the limit; the space stays on the line it ends (R20).
     while (length + piece.length > MAX_LINE) {
@@ -223,6 +241,7 @@ export function nvdaLines(input: ProfileInput): { lines: ProfileLine[]; unrecord
 
     if (block) closeLine("block");
     if (cssBlock(event) || atomic) pendingSpace = false;
+    if (cssBlock(event)) atBoxStart = true;
     if (SPLITTING_TAGS.has(tag)) splitText();
     touch(event.node);
 
@@ -258,6 +277,12 @@ export function nvdaLines(input: ProfileInput): { lines: ProfileLine[]; unrecord
     if (SPLITTING_TAGS.has(tag) || words) splitText();
     if (startsLine(event, role) || words?.ownLines) closeLine("block");
     if (cssBlock(event)) {
+      // Trailing white space in a block box is not shown (R25).
+      const last = lastText();
+      if (last) {
+        last.text = last.text.replace(/ +$/, "");
+        endsInSpace = false;
+      }
       pendingSpace = false;
       afterBlock = true;
     }
@@ -309,7 +334,10 @@ export function nvdaLines(input: ProfileInput): { lines: ProfileLine[]; unrecord
 
     switch (role) {
       case "region": // R2
-        return name ? { entry: [name, "region"], exit: "out of region" } : {};
+        if (!name) return {};
+        // R26: a region named by a heading inside it. The heading is read as content, so the
+        // name is not said twice.
+        return { entry: labelledFromInside(el) ? ["region"] : [name, "region"], exit: "out of region" };
       case "group": {
         // R13: a fieldset's legend is read as text, so the name is not said twice.
         if (tag === "fieldset" && hasLegend(el)) return { entry: ["grouping"], exit: "out of grouping" };
@@ -459,10 +487,21 @@ function isSamePage(link: Element): boolean {
     const doc = link.ownerDocument;
     const target = new URL(href, doc.baseURI);
     const here = new URL(doc.URL);
-    return target.hash !== "" && target.origin === here.origin && target.pathname === here.pathname && target.search === here.search;
+    // R27: a link to the page itself with no fragment is "same page" too.
+    return target.origin === here.origin && target.pathname === here.pathname && target.search === here.search;
   } catch {
     return false;
   }
+}
+
+/** True when every element `aria-labelledby` names is inside the element itself. */
+function labelledFromInside(el: Element): boolean {
+  const ids = (el.getAttribute("aria-labelledby") ?? "").trim().split(/\s+/).filter(Boolean);
+  if (ids.length === 0) return false;
+  const root = el.getRootNode() as Partial<Pick<Document, "getElementById">>;
+  if (typeof root.getElementById !== "function") return false;
+  const targets = ids.map((id) => root.getElementById!(id));
+  return targets.every((target) => target !== null && el.contains(target));
 }
 
 function startOf(list: Element): number {
