@@ -42,7 +42,7 @@ extension's `Origin`.
 
 ## Tests
 
-- `pnpm verify`: green. 268 passed and 4 expected-fail pins, 21 files (20 new tests).
+- `pnpm verify`: green. 271 passed and 4 expected-fail pins, 21 files (20 new tests).
 - The helper is tested with real requests on 127.0.0.1 against a temporary file standing in
   for NVDA's log: speech sent once, key presses never, nothing from before the start, a
   restarted log, wrong code, no or web `Origin`, a rebound `Host`, the lock after five tries.
