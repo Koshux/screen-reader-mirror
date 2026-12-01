@@ -143,7 +143,7 @@ export function tallyAfter(tally: Tally, matched: boolean): Tally {
  * what to do. Shown only; the element is not a live region, so NVDA does not announce it.
  */
 export function followingText(lines: number, tally: Tally): string {
-  const read = `Outlining on the page: ${lines} ${lines === 1 ? "line" : "lines"} read from it.`;
+  const read = `Following the page: ${lines} ${lines === 1 ? "line" : "lines"} read from it.`;
   const said = tally.matched + tally.unmatched;
   if (said === 0) return `${read} Move through that page with NVDA.`;
   const heard = ` Of ${said} ${said === 1 ? "thing" : "things"} NVDA has said since, ${tally.matched} matched a line and ${tally.unmatched} did not.`;

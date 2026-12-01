@@ -64,8 +64,11 @@ describe("headings, links, and images (AC-2)", () => {
 
   it("draws an image, an image in a link, and an image with no alt", () => {
     expect(mirrorPieces(recorded("King graphic"))).toEqual([{ kind: "image", text: "King graphic", missing: false }, text("Love text after a graphic.")]);
-    expect(mirrorPieces(recorded("Jig image link"))).toEqual([{ kind: "link", text: "Jig image link", states: ["same page"] }]);
-    expect(mirrorPieces(recorded("Unlabelled graphic"))).toEqual([{ kind: "image", text: "", missing: true }, text("Mike text after an image with no alt.")]);
+    expect(mirrorPieces(recorded("Jig image link"))).toEqual([{ kind: "link", text: "Jig image link", states: ["same page"], graphic: true }]);
+    expect(mirrorPieces(recorded("Unlabelled graphic"))).toEqual([
+      { kind: "image", text: "", missing: true, hint: "To get missing image descriptions, open the context menu." },
+      text("Mike text after an image with no alt."),
+    ]);
   });
 });
 

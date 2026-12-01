@@ -57,8 +57,9 @@ describe("dist/extract.js", () => {
     expect(result.spoken!.lines.every((line) => typeof line.text === "string" && line.end <= result.interpretation.nodes.length)).toBe(true);
     expect("nodes" in result.spoken!).toBe(false); // the nodes are sent once, in the interpretation
     expect(JSON.parse(JSON.stringify(result))).toEqual(result);
-    // The other modes send no lines.
+    // The other modes send no lines and no look.
     expect(extract("chrome")).not.toHaveProperty("spoken");
+    expect(extract("chrome")).not.toHaveProperty("look");
   });
 
   it("keeps the page's nodes in the tab and outlines a line when asked (SPEC-012 AC-5, AC-8)", () => {
@@ -75,6 +76,10 @@ describe("dist/extract.js", () => {
     const host = overlays()[0]!;
     expect(host.getAttribute("aria-hidden")).toBe("true");
     expect(host.shadowRoot).toBeNull(); // closed
+    // Each line comes with the look of its element, as plain data (SPEC-013 AC-1).
+    expect(before.look?.lines).toHaveLength(before.spoken.lines.length);
+    expect(before.look?.lines.every((look) => typeof look.background === "string" && typeof look.text === "object")).toBe(true);
+    expect(Array.isArray(before.look?.webFonts)).toBe(true);
     // With the overlay shown, the page reads exactly as before, and the result is still plain data.
     const after = extract("nvda");
     expect(after).toEqual(before);

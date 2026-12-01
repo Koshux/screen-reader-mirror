@@ -38,7 +38,7 @@ body.wide .page-html h2 { font-size: 25px; }
 body.wide .page-html h3 { font-size: 20px; }
 body.wide #popout { display: none; }
 /* In the full tab the set-up text makes way for the drawing; the controls stay. */
-body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state) { display: none; }
+body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state, #site-hint, #site-fonts) { display: none; }
 .views { border: 1px solid var(--line); margin: 8px 0; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .views legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
 /* The re-built page (SPEC-011): real HTML from NVDA's words, in the panel's own look. Landmarks
@@ -68,6 +68,57 @@ body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, 
 .page-html .image { display: inline-block; border: 1px solid var(--muted); border-radius: 6px; padding: 1px 8px; font-size: 13px; }
 .page-html .image.missing { border-style: dashed; color: var(--muted); }
 .page-html mark { background: var(--mark); color: var(--note); border-radius: 999px; padding: 0 8px; font-size: 12px; }
+/* The whole page in the site's look (SPEC-013). One row per expected line, in three parts
+   under headings: a status word, NVDA's words (what it adds as chips), and one drawing of the
+   line with the look of its element on the page. A line not heard yet is a single faint line.
+   The row NVDA is on has a ring, so the eye finds it at once. */
+.site-page { margin-top: 8px; --cols: 150px minmax(8em, 34%) minmax(0, 1fr); }
+.site-page .head, .site-page .row { display: grid; grid-template-columns: var(--cols); column-gap: 10px; align-items: start; }
+.site-page .head { position: sticky; top: var(--bar-height, 0px); z-index: 1; background: var(--bg); border-bottom: 2px solid var(--line); padding: 6px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.site-page .row { border-bottom: 1px solid var(--line); padding: 8px; scroll-margin-top: calc(var(--bar-height, 0px) + 4em); scroll-margin-bottom: 2em; }
+.site-page .status { font-size: 12px; font-weight: 600; color: var(--muted); }
+.site-page .row.heard .state::before { content: "\2713  "; }
+.site-page .row.differs .status, .site-page .row.unexpected .status { color: var(--note); }
+.site-page .here { display: block; color: var(--role); }
+.site-page .here::before { content: "\25B6  "; }
+.site-page .words { min-width: 0; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.site-page .chip { display: inline-block; font: 11px/1.5 ui-monospace, Consolas, monospace; color: var(--role); border: 1px solid var(--role); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.site-page .name { font-weight: 600; }
+.site-page .words .differs { color: var(--note); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+.site-page .cell { padding: 6px 10px; border-radius: 4px; overflow-wrap: anywhere; min-width: 0; }
+.site-page .cell:empty { padding: 0; }
+/* NVDA's words re-built as HTML, under them. */
+.site-page .drawn { margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.site-page .drawn .page-html { margin: 0; min-height: 0; padding: 4px 10px 8px; font-size: 13px; font-weight: 400; line-height: 1.45; }
+.site-page .drawn .page-html + .page-html { border-top: 1px dashed var(--line); }
+.site-page .drawn .label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 2px; }
+.site-page .drawn .landmark { margin-top: 4px; }
+/* Not heard yet: one faint line, no drawing. */
+.site-page .row.predicted { padding-top: 3px; padding-bottom: 3px; opacity: .55; }
+.site-page .row.predicted .status { font-weight: 400; }
+.site-page .row.predicted .words { grid-column: 2 / 4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; color: var(--muted); }
+.site-page .row.predicted .cell { display: none; }
+/* Where NVDA is. */
+.site-page .row.current { outline: 3px solid var(--role); outline-offset: -3px; border-radius: 6px; background: var(--mark); }
+/* Inside a cell the page's look applies, set on the cell; the panel's own look is kept out. */
+.site-page .cell :is(h1, h2, h3, h4, h5, h6, p, ul, li, section, header, nav, main, aside, footer, figure, blockquote, fieldset) { font: inherit; color: inherit; margin: 0; padding: 0; border: 0; list-style: none; }
+.site-page .cell a { color: inherit; text-decoration: inherit; }
+.site-page .cell :is(a, button).boxed { display: inline-block; text-decoration: none; }
+.site-page .cell button { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 1px 10px; }
+.site-page .cell .said { display: none; }
+.site-page .cell.only-said .said { display: block; font: 11px ui-monospace, Consolas, monospace; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.site-page .cell .image { display: inline-block; border: 1px solid currentColor; border-radius: 6px; padding: 1px 8px; font-size: 13px; }
+.site-page .cell .image.missing { border-style: dashed; }
+.site-page mark { background: var(--mark); color: var(--note); border-radius: 999px; padding: 0 8px; font: 12px system-ui, sans-serif; }
+@media (max-width: 520px) {
+  /* The narrow side panel: the three parts are stacked, and each says what it is. */
+  .site-page { --cols: minmax(0, 1fr); }
+  .site-page .head { display: none; }
+  .site-page .row { row-gap: 4px; }
+  .site-page .row.predicted .words { grid-column: auto; }
+  .site-page .row:not(.predicted) .words::before { content: "NVDA said: "; font-size: 11px; color: var(--muted); }
+  .site-page .here { display: inline; margin-right: 8px; }
+}
 #status { font-weight: 600; }
 ol, ul { margin: 0; padding-left: 2.6em; }
 li { padding: 3px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

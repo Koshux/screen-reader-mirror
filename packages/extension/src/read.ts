@@ -1,13 +1,13 @@
 import type { Interpretation } from "screen-reader-mirror";
 import type { ScriptingApi } from "./chrome";
-import type { ExtractResult, HighlightAnswer, HighlightRequest, Mode, SpokenLines } from "./messages";
+import type { ExtractResult, HighlightAnswer, HighlightRequest, Mode, PageLook, SpokenLines } from "./messages";
 
 /**
  * The outcome of reading a tab (SPEC-002 AC-7): the reading, a refusal by the browser (no access
  * to the tab, or a page extensions cannot run on), or an error thrown by the engine.
  */
 export type ReadResult =
-  | { status: "ok"; interpretation: Interpretation; spoken?: SpokenLines }
+  | { status: "ok"; interpretation: Interpretation; spoken?: SpokenLines; look?: PageLook }
   | { status: "refused"; detail: string }
   | { status: "failed"; error: string };
 
@@ -32,9 +32,10 @@ export async function readTab(scripting: ScriptingApi, tabId: number, mode: Mode
   const result = results[0]?.result as ExtractResult | null | undefined;
   if (!result) return { status: "refused", detail: "the page returned nothing" };
   if (!result.ok) return { status: "failed", error: result.error };
-  return result.spoken
-    ? { status: "ok", interpretation: result.interpretation, spoken: result.spoken }
-    : { status: "ok", interpretation: result.interpretation };
+  if (!result.spoken) return { status: "ok", interpretation: result.interpretation };
+  return result.look
+    ? { status: "ok", interpretation: result.interpretation, spoken: result.spoken, look: result.look }
+    : { status: "ok", interpretation: result.interpretation, spoken: result.spoken };
 }
 
 /** The tab's answer to a highlight request, or "refused" when the browser no longer lets us in. */
