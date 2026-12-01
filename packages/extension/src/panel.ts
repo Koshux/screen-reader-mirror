@@ -9,6 +9,7 @@ import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSumma
 import { listen, parsePairing, type LiveEnd } from "./live";
 import { mirrorPieces } from "./mirror";
 import { MirrorPage } from "./mirrorPage";
+import { SitePage } from "./sitePage";
 
 const MODE_KEY = "mode";
 const REFUSED =
@@ -38,6 +39,9 @@ const followBox = document.getElementById("follow") as HTMLInputElement;
 const popoutButton = document.getElementById("popout") as HTMLButtonElement;
 const outlineBox = document.getElementById("outline") as HTMLInputElement;
 const outlineState = document.getElementById("outline-state")!;
+const site = document.getElementById("site")!;
+const siteHint = document.getElementById("site-hint")!;
+const siteFonts = document.getElementById("site-fonts")!;
 /** This page opened in a tab of its own, for room: it shows the live view only. */
 const WIDE = location.hash === "#live";
 /** How extension pages hand the pairing code to each other. In memory only, never stored. */
@@ -58,6 +62,17 @@ followBox.addEventListener("change", () => {
 let currentPairing = "";
 /** The page re-built from what NVDA has said so far. */
 const page = new MirrorPage(mirror);
+/** The whole page in the site's look, one row per expected line (SPEC-013). */
+const sitePage = new SitePage(site, () => !WIDE && window.innerWidth < 700);
+// The column headings of the whole page stay in view under the controls, whatever their height.
+const liveBar = document.getElementById("live-bar");
+const noteBarHeight = (): void => document.documentElement.style.setProperty("--bar-height", `${liveBar?.offsetHeight ?? 0}px`);
+if (liveBar && typeof ResizeObserver === "function") new ResizeObserver(noteBarHeight).observe(liveBar);
+window.addEventListener("resize", noteBarHeight);
+/** Which of the three live views is chosen. */
+const liveView = (): string => liveViewChoices.find((choice) => choice.checked)?.value ?? "mirror";
+/** The tab is read for the outline on the page, and for the whole page in the site's look. */
+const wantsRead = (): boolean => outlineBox.checked || liveView() === "site";
 
 /** What the panel shows: a reading of the tab in one of the modes, or NVDA's live speech. */
 type View = Mode | "live";
@@ -131,8 +146,8 @@ function show(result: ReadResult, mode: Mode): void {
 
 // The highlight on the real page (SPEC-012): the tab is read once for the lines NVDA is expected
 // to say, each thing NVDA says is matched to one, and the tab outlines that line's element.
-const OUTLINE_IDLE = "No page read yet. To outline what NVDA reads, press the Screen Reader Mirror icon in the toolbar while your page is in front.";
-const OUTLINE_REFUSED = "The page cannot be outlined yet. Press the Screen Reader Mirror icon in the toolbar while your page is in front.";
+const OUTLINE_IDLE = "No page read yet. Press the Screen Reader Mirror icon in the toolbar while your page is in front.";
+const OUTLINE_REFUSED = "This page cannot be read yet. Press the Screen Reader Mirror icon in the toolbar while your page is in front.";
 /** The tab that was read, its lines, and where NVDA is in them. */
 let following: (Following & { tabId: number }) | undefined;
 /** How much of what NVDA has said since the read belongs to the page. */
@@ -146,16 +161,33 @@ async function readForOutline(tabId: number): Promise<boolean> {
   // Another tab was being followed: its outline goes, so two pages never show one at once.
   if (following && following.tabId !== tabId) clearOutline();
   const result = await readTab(chrome.scripting, tabId, "nvda");
-  if (!outlineBox.checked || currentView() !== "live") return false;
+  if (!wantsRead() || currentView() !== "live") return false;
   if (result.status !== "ok" || !result.spoken) {
     following = undefined;
+    sitePage.clear();
+    siteFonts.hidden = true;
     outlineState.textContent = result.status === "failed" ? `The page could not be read. The engine reported: ${result.error}` : OUTLINE_REFUSED;
     return false;
   }
   const lines = result.spoken.lines;
   if (following?.tabId !== tabId) tally = { matched: 0, unmatched: 0, missesInARow: 0 };
+  // The same page read again (after Pause or Clear the tab forgets its nodes): the rows keep
+  // what was heard. A page whose lines changed is drawn afresh.
+  const same =
+    following?.tabId === tabId &&
+    sitePage.count === lines.length &&
+    following.lines.length === lines.length &&
+    following.lines.every((line, index) => line.text === lines[index]!.text);
   following = { tabId, lines, position: -1 };
   outlineState.textContent = followingText(lines.length, tally);
+  if (!same) sitePage.show(lines, result.look);
+  const missing = sitePage.missingFonts;
+  siteFonts.textContent =
+    missing.length > 0
+      ? `The page loads ${missing.length === 1 ? "this font" : "these fonts"} itself, so ${missing.length === 1 ? "it" : "they"} cannot be used here: ${missing.join(", ")}. ` +
+        "Text set in them is shown in the next font of the page's own list. Sizes, weights, and colours are the page's."
+      : "";
+  siteFonts.hidden = liveView() !== "site" || missing.length === 0;
   return true;
 }
 
@@ -168,16 +200,29 @@ function clearOutline(): void {
   void highlightTab(chrome.scripting, following.tabId, null);
 }
 
-/** NVDA said something: outline the line it belongs to, or dim the outline when it belongs to none. */
-async function outline(said: string): Promise<void> {
+/** Bring the row NVDA is on into view, under the same rule as the other lists. */
+function showRow(row: HTMLElement | null): void {
+  // Centred, so the lines before and after it are in view too.
+  if (row && followBox.checked && liveView() === "site") row.scrollIntoView({ block: "center" });
+}
+
+/**
+ * NVDA said something: find the line it belongs to, mark that line's row in the whole page, and
+ * outline its element on the real page when that is asked for. Speech that belongs to no line
+ * gets a row of its own and only dims the outline.
+ */
+async function outline(parts: readonly string[]): Promise<void> {
   const now = following;
   if (!now) return;
+  const said = utteranceText(parts);
   const turn = ++outlineTurn;
   const step = nextRequest(now, said);
   now.position = step.position;
   // The count is shown, not announced: this element is not a live region.
   tally = tallyAfter(tally, step.request !== "dim");
   outlineState.textContent = followingText(now.lines.length, tally);
+  showRow(step.request === "dim" || step.request === null ? sitePage.unexpected(parts) : sitePage.heard(step.position, parts, step.request.expected));
+  if (!outlineBox.checked) return;
   const answer = await highlightTab(chrome.scripting, now.tabId, step.request);
   if (turn !== outlineTurn) return;
   const action = actionFor(answer, Date.now(), lastReread);
@@ -190,15 +235,20 @@ async function outline(said: string): Promise<void> {
     if (!(await readForOutline(now.tabId)) || turn !== outlineTurn || !following) return;
     const again = nextRequest(following, said);
     following.position = again.position;
-    if (again.request !== "dim") void highlightTab(chrome.scripting, following.tabId, again.request);
+    if (again.request !== "dim" && again.request !== null) {
+      // The rows may have been drawn afresh: mark this line in them too.
+      showRow(sitePage.heard(again.position, parts, again.request.expected));
+      void highlightTab(chrome.scripting, following.tabId, again.request);
+    }
   }
 }
 
 async function read(tabId: number): Promise<void> {
   lastTab = tabId;
   if (currentView() === "live") {
-    // The live view lists NVDA's words; the tab is read only to outline them on the page.
-    if (outlineBox.checked) void readForOutline(tabId);
+    // The live view lists NVDA's words; the tab is read to outline them on the page and to
+    // draw the whole page.
+    if (wantsRead()) void readForOutline(tabId);
     return;
   }
   const mine = ++latest;
@@ -267,7 +317,7 @@ async function connect(): Promise<void> {
         // Bring the controls to the top and start following from here.
         document.getElementById("live-bar")?.scrollIntoView({ block: "start" });
         pinned = true;
-        if (outlineBox.checked && !following && lastTab !== undefined) void readForOutline(lastTab);
+        if (wantsRead() && !following && lastTab !== undefined) void readForOutline(lastTab);
         watchQuiet();
       },
       onSpeech(parts) {
@@ -283,7 +333,7 @@ async function connect(): Promise<void> {
         // Follow the newest line only when asked to, and only when the reader is already at
         // the end: scrolling back to read is never undone by the next line.
         if (followBox.checked && pinned) window.scrollTo(0, document.documentElement.scrollHeight);
-        if (outlineBox.checked) void outline(utteranceText(parts));
+        void outline(parts);
         watchQuiet();
       },
       onRestart() {
@@ -307,7 +357,7 @@ function showView(view: View): void {
     caveat.hidden = true;
     unrecorded.hidden = true;
     status.textContent = LIVE_IDLE;
-    if (!following) outlineState.textContent = outlineBox.checked ? OUTLINE_IDLE : "";
+    if (!following) outlineState.textContent = wantsRead() ? OUTLINE_IDLE : "";
   } else {
     disconnect();
   }
@@ -327,24 +377,38 @@ pairingInput.addEventListener("keydown", (event) => {
 clearButton.addEventListener("click", () => {
   transcript.replaceChildren();
   page.clear();
+  sitePage.reset();
   clearOutline();
 });
 outlineBox.addEventListener("change", () => {
   if (outlineBox.checked) {
-    outlineState.textContent = OUTLINE_IDLE;
-    if (lastTab !== undefined) void readForOutline(lastTab);
+    if (!following) {
+      outlineState.textContent = OUTLINE_IDLE;
+      if (lastTab !== undefined) void readForOutline(lastTab);
+    }
   } else {
+    // The outline goes from the page. The read is kept while the whole page view needs it.
     clearOutline();
-    following = undefined;
-    outlineState.textContent = "";
+    if (!wantsRead()) {
+      following = undefined;
+      outlineState.textContent = "";
+    }
   }
 });
 for (const choice of liveViewChoices) {
   choice.addEventListener("change", () => {
-    const words = liveViewChoices.find((c) => c.checked)?.value === "words";
-    mirror.hidden = words;
-    mirrorHint.hidden = words;
-    transcript.hidden = !words;
+    const view = liveView();
+    mirror.hidden = view !== "mirror";
+    mirrorHint.hidden = view !== "mirror";
+    transcript.hidden = view !== "words";
+    site.hidden = view !== "site";
+    siteHint.hidden = view !== "site";
+    siteFonts.hidden = view !== "site" || sitePage.missingFonts.length === 0;
+    // The whole page needs the tab read, whether or not the outline is on.
+    if (view === "site" && !following) {
+      outlineState.textContent = OUTLINE_IDLE;
+      if (lastTab !== undefined) void readForOutline(lastTab);
+    }
   });
 }
 pauseButton.addEventListener("click", () => {
@@ -404,7 +468,7 @@ if (!WIDE) {
       ([tab]) => {
         if (tab?.id === undefined || tab.id === lastTab) return;
         lastTab = tab.id;
-        if (currentView() === "live" && outlineBox.checked) void readForOutline(tab.id);
+        if (currentView() === "live" && wantsRead()) void readForOutline(tab.id);
       },
       () => {},
     );

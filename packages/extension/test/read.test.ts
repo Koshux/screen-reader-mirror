@@ -57,6 +57,13 @@ describe("readTab", () => {
     expect(calls[1]!.args).toEqual(["nvda"]);
   });
 
+  it("passes the look of the lines through with them (SPEC-013 AC-1)", async () => {
+    const spoken = { lines: [], unrecorded: [], checkedAgainst: { screenReader: "NVDA", version: "1", browser: "Chrome", date: "2026-11-30" } };
+    const look = { lines: [], webFonts: ["Inter"] };
+    const { api } = fake(async () => [{ result: { ok: true, interpretation, spoken, look } }]);
+    expect(await readTab(api, 1, "nvda")).toEqual({ status: "ok", interpretation, spoken, look });
+  });
+
   it("passes a function that finds the injected global by name, and gives null without it", async () => {
     const { api, calls } = fake(async () => [{ result: { ok: true, interpretation } }]);
     await readTab(api, 1, "w3c");

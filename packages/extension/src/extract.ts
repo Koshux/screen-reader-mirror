@@ -6,6 +6,7 @@
 import { interpret, speak } from "screen-reader-mirror";
 import { EXTRACT_GLOBAL, HIGHLIGHT_GLOBAL, type ExtractResult, type HighlightRequest, type Mode } from "./messages";
 import { Highlighter } from "./highlight";
+import { linesLook } from "./look";
 
 const globals = globalThis as Record<string, unknown>;
 // The script is injected again for every read. An overlay left by the copy before this one is
@@ -27,7 +28,13 @@ function extract(mode: Mode): ExtractResult {
         },
       });
       highlighter.setSources(sources);
-      return { ok: true, interpretation: interpret(document.body, { browser: "chrome" }), spoken: { lines, checkedAgainst, unrecorded } };
+      return {
+        ok: true,
+        interpretation: interpret(document.body, { browser: "chrome" }),
+        spoken: { lines, checkedAgainst, unrecorded },
+        // How each line's element looks, for the re-built page in the site's look (SPEC-013).
+        look: linesLook(lines, sources, document),
+      };
     }
     return { ok: true, interpretation: interpret(document.body, mode === "chrome" ? { browser: "chrome" } : {}) };
   } catch (error) {

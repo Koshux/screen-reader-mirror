@@ -3,7 +3,7 @@ id: JNY-010
 title: A developer sees the page as the screen reader presents it, from its real words
 status: approved # operator, 2026-11-30
 persona: a sighted developer watching NVDA's live speech who thinks in pages, not transcripts
-related-specs: [SPEC-011, SPEC-012]
+related-specs: [SPEC-011, SPEC-012, SPEC-013]
 created: 2026-11-30
 ---
 
@@ -91,3 +91,20 @@ Added success criteria for step 1:
       looking away to match words to the page.
 - [ ] The outline does not change what the screen reader reads or how the page behaves.
 - [ ] Words the screen reader says about anything else are never put on the page.
+
+## Backfill (2026-12-01, the second step, SPEC-013)
+
+From mock-ups the operator chose, for the re-built copy in the site's own look: the whole page
+drawn up front and faded, the screen reader's words in a column beside each line, in the panel
+with the closest available font.
+
+This changes the first success criterion above. As first written, nothing is drawn unless the
+screen reader said it. In this view the page is drawn before the screen reader speaks. The
+criterion now reads:
+
+- [ ] What is shown as said by the screen reader comes only from what it said. What is worked
+      out from the page is visibly different (faded, and labelled as expected) until the
+      screen reader says it.
+
+The failure mode "a drawing that claims more than was said" stays, and is what the fading and
+the label are for.

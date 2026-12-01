@@ -120,6 +120,22 @@ describe("the panel page (AC-9)", () => {
     }
   });
 
+  it("has the whole page view, out of reach of focus and of screen readers (SPEC-013 AC-3, AC-11)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const choices = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="live-view"]')).map((choice) => choice.value);
+    expect(choices).toEqual(["mirror", "site", "words"]);
+    const site = document.querySelector("div#site")!;
+    // Inert as a whole: nothing in it is read by NVDA, under the keyboard or under the mouse.
+    expect(site.hasAttribute("inert")).toBe(true);
+    expect(site.hasAttribute("hidden")).toBe(true); // the first re-built page is still the default
+    for (const id of ["site", "site-hint", "site-fonts"]) {
+      for (let el: Element | null = document.getElementById(id); el; el = el.parentElement) {
+        expect(el.hasAttribute("aria-live"), `${id} ${el.tagName}`).toBe(false);
+        expect(["status", "alert", "log", "marquee", "timer"]).not.toContain(el.getAttribute("role"));
+      }
+    }
+  });
+
   it("keeps the re-built page out of reach of focus and of screen readers (SPEC-011 AC-5)", () => {
     document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
     // Real headings, links, and buttons live in it; `inert` keeps NVDA from reading its own

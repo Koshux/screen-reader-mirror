@@ -14,8 +14,38 @@ export type SpokenLines = Omit<Spoken, "nodes">;
  * "nvda" mode the interpretation is Chrome's and `spoken` holds the lines over its nodes.
  */
 export type ExtractResult =
-  | { ok: true; interpretation: Interpretation; spoken?: SpokenLines }
+  | { ok: true; interpretation: Interpretation; spoken?: SpokenLines; look?: PageLook }
   | { ok: false; error: string };
+
+/**
+ * The computed style properties read from the page for the re-built page in the site's look
+ * (SPEC-013). A fixed list, and none of them can name a file to load. `text-transform` is not
+ * here: the lines already carry their text in its shown case.
+ */
+export const TEXT_PROPERTIES = [
+  "color", "font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "text-decoration-line",
+] as const;
+/** The same, for a link or control that is drawn as a box of its own. */
+export const BOX_PROPERTIES = [
+  "background-color", "border-top-width", "border-top-style", "border-top-color", "border-radius",
+  "padding-top", "padding-right", "padding-bottom", "padding-left",
+] as const;
+
+/** How one line's element looks on the page. Values are computed style strings, not trusted. */
+export interface Look {
+  /** TEXT_PROPERTIES by name. */
+  text: Record<string, string>;
+  /** The colour behind the element, or "" when the page sets none. */
+  background: string;
+  /** BOX_PROPERTIES by name, for a link or control with a background or border of its own. */
+  box?: Record<string, string>;
+}
+
+/** The looks of the spoken lines, in their order, and the fonts the page loaded itself. */
+export interface PageLook {
+  lines: Look[];
+  webFonts: string[];
+}
 
 /** The service worker's request to the panel: read this tab. */
 export interface ReadMessage {

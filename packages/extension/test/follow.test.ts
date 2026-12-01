@@ -138,9 +138,9 @@ describe("the line under the bar (AC-11)", () => {
   });
 
   it("says how many lines were read, then how much of the speech belongs to the page", () => {
-    expect(followingText(72, none)).toBe("Outlining on the page: 72 lines read from it. Move through that page with NVDA.");
+    expect(followingText(72, none)).toBe("Following the page: 72 lines read from it. Move through that page with NVDA.");
     expect(followingText(1, { matched: 1, unmatched: 0, missesInARow: 0 })).toBe(
-      "Outlining on the page: 1 line read from it. Of 1 thing NVDA has said since, 1 matched a line and 0 did not.",
+      "Following the page: 1 line read from it. Of 1 thing NVDA has said since, 1 matched a line and 0 did not.",
     );
   });
 

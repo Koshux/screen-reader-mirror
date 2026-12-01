@@ -112,6 +112,37 @@ What to know before you use it:
   - That line also counts how many of the things NVDA has said matched a line of the page. If
     most do not match, the page that was read is not the one NVDA is on, or NVDA words this
     page differently from what the tool predicts.
+- **Whole page, in the site's look** lists every line NVDA is expected to say on the page, in
+  order ([SPEC-013](../../docs/specs/SPEC-013-whole-page-in-the-sites-look.md)). Press the
+  toolbar icon while your page is in front, as for the outline. Three headings say what each
+  part of a row is:
+  - **Status**: "Expected, not heard yet", "Heard", "Heard differently", or "Not on the page".
+  - **NVDA said**: NVDA's own words. The words it adds, such as "heading level 2", "link", or
+    "collapsed", are small outlined chips; what it read from the page is plain text.
+  - **On your page**: the line drawn once, as HTML, in the colours, sizes, and weights of the
+    element it comes from on your page.
+
+  A line NVDA has not said yet is one faint line of text, with no drawing, so the screen stays
+  calm. When NVDA says it, the row opens. The row NVDA is on has an outline and says "NVDA is
+  here". Where NVDA's words differ from the expected ones, both are shown. What NVDA says that
+  is no line of the page gets a row of its own with no drawing.
+
+  Under the words of every row NVDA has said, the same thing is re-built as HTML: a heading,
+  a link, a button, in the panel's plain look. Where NVDA's words differ from the expected
+  ones both are drawn, labelled, so the difference shows as structure (a landmark that was
+  expected and not said, for example). It is always shown. There is no button to open it:
+  with NVDA's mouse tracking on, moving the pointer to a button makes NVDA read what is under
+  it, and those words would arrive in this list and move the row you were looking at.
+  - It is one column in reading order. It has no layout, no images, and no background
+    images. Where a background image was behind light text, the row gets a dark background
+    so the text can be read.
+  - Fonts your page downloads cannot be used in the panel without fetching them, and the
+    extension fetches nothing. Such text is shown in the next font of your page's own list,
+    and a note names the fonts. Fonts installed on the computer are used as they are.
+  - A row is styled from the first thing its line reads. In the side panel very large type is
+    capped at 36 pixels; the full tab shows the page's own sizes.
+  - Nothing in this view can be clicked or read by a screen reader, so moving the mouse over
+    it adds nothing to the list. The same words are in **Words only**.
 - The controls stay at the top while the list grows. Untick **Keep the newest line in view**,
   or just scroll back, to read earlier lines without being pulled down.
 - **Open in a full tab** moves the live view into a browser tab of its own, with room to read

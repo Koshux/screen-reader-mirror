@@ -60,6 +60,7 @@
     <fieldset class="views">
       <legend>Show what NVDA says as</legend>
       <label><input type="radio" name="live-view" value="mirror" checked> Page, re-built from its words</label>
+      <label><input type="radio" name="live-view" value="site"> Whole page, in the site's look</label>
       <label><input type="radio" name="live-view" value="words"> Words only</label>
     </fieldset>
     <p>
@@ -76,6 +77,18 @@
     "Words only".
   </p>
   <div id="mirror" class="page-html" inert></div>
+  <p id="site-hint" class="hint" hidden>
+    Every line NVDA is expected to say on this page, in order. A line NVDA has not said yet is
+    one faint line. When NVDA says it, the line opens into three parts: its status, NVDA's own
+    words (the words NVDA adds, such as "heading level 2" or "link", are the small outlined
+    ones), and the line drawn once in the page's own colours and type. The outlined row is
+    where NVDA is now. Under a row's words, what NVDA said is re-built as a heading, a link, a
+    button; where NVDA's words differ from the expected ones, both are drawn. None of it can be
+    clicked or read by a screen reader, so moving the mouse over it adds nothing to the list;
+    the words are in "Words only".
+  </p>
+  <p id="site-fonts" class="hint" hidden></p>
+  <div id="site" class="site-page" inert hidden></div>
   <ol id="transcript" aria-labelledby="live-heading" hidden></ol>
 </section>
 <div id="reading-section">

@@ -16,9 +16,11 @@ export type Piece =
   /** A container ends: "out of list". */
   | { kind: "exit"; label: string }
   | { kind: "heading"; level: number; content: Piece[] }
-  | { kind: "link"; text: string; states: string[] }
+  /** `graphic` is set when NVDA said "graphic" inside the link: a link around an image. */
+  | { kind: "link"; text: string; states: string[]; graphic?: true }
   | { kind: "button"; text: string; label: string; states: string[] }
-  | { kind: "image"; text: string; missing: boolean }
+  /** `hint` is the sentence Chrome adds after an image with no alt, when NVDA said it. */
+  | { kind: "image"; text: string; missing: boolean; hint?: string }
   | { kind: "field"; label: string; name: string; value: string; states: string[] }
   | { kind: "toggle"; label: string; text: string; checked: boolean | null; states: string[] }
   | { kind: "separator" }
@@ -129,9 +131,12 @@ function parseFrom(words: string[], from: number, to: number): Piece[] {
       i = at + 1;
       const after = states();
       // A link around an image says "link", "graphic", then the image's name.
-      if (words[i] === "graphic") i++;
+      const graphic = words[i] === "graphic";
+      if (graphic) i++;
       const text = content();
-      out.push({ kind: "link", text, states: [...before, ...after, ...states()] });
+      const link: Piece = { kind: "link", text, states: [...before, ...after, ...states()] };
+      if (graphic) link.graphic = true;
+      out.push(link);
     } else if (BUTTONS.has(word)) {
       const found = states();
       const text = content();
@@ -139,8 +144,9 @@ function parseFrom(words: string[], from: number, to: number): Piece[] {
     } else if (word === "graphic") {
       out.push({ kind: "image", text: content(), missing: false });
     } else if (word === MISSING_ALT) {
-      if (i < to && MISSING_ALT_HINT.test(words[i]!)) i++;
-      out.push({ kind: "image", text: "", missing: true });
+      const image: Piece = { kind: "image", text: "", missing: true };
+      if (i < to && MISSING_ALT_HINT.test(words[i]!)) image.hint = words[i++]!;
+      out.push(image);
     } else if (FIELDS.has(word)) {
       const name = takeText();
       const found = states();
