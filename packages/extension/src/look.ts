@@ -24,6 +24,7 @@ export function isTransparent(color: string): boolean {
 
 /** The parent in the composed tree, out of a shadow root to its host. Stops at a frame's edge. */
 function parentOf(el: Element): Element | null {
+  if (el.assignedSlot) return el.assignedSlot;
   const parent = el.parentNode;
   if (!parent) return null;
   if (parent.nodeType === DOCUMENT_FRAGMENT_NODE && "host" in parent) return (parent as ShadowRoot).host;

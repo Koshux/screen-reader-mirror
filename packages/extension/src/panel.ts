@@ -405,7 +405,7 @@ for (const choice of liveViewChoices) {
     siteHint.hidden = view !== "site";
     siteFonts.hidden = view !== "site" || sitePage.missingFonts.length === 0;
     // The whole page needs the tab read, whether or not the outline is on.
-    if (view === "site" && !following) {
+    if (view === "site" && (!following || following.tabId !== lastTab)) {
       outlineState.textContent = OUTLINE_IDLE;
       if (lastTab !== undefined) void readForOutline(lastTab);
     }
