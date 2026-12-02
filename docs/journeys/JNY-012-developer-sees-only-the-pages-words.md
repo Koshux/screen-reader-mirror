@@ -68,8 +68,9 @@ them as before and they can see that it could not tell.
 - [ ] When the tool cannot tell where words came from, it shows them and does not hide them.
 - [ ] The developer changes no setting in their screen reader to get this.
 - [ ] The tool learns no more about the developer's machine than it needs to tell "this
-      page" from "not this page". Nothing about other windows is kept, shown, or sent
-      anywhere, and nothing the screen reader says can be read by a web page.
+      page" from "not this page". Apart from the uttered words shown separately, no additional
+      details about other windows are kept or shown. Nothing is sent off the machine, and
+      nothing the screen reader says can be read by a web page.
 
 ## Failure modes
 
@@ -129,9 +130,9 @@ want them specified together.
 ## Open questions
 
 1. To set the page's words apart from the rest, the screen reader addition has to tell the
-   tool something about where each utterance came from. How much? The least would be a plain
-   yes or no: "this was said about the browser" or "it was not". More would be the name of
-   the program, or the title of the window. More makes the tool's message clearer ("NVDA is
-   reading your editor") and tells the tool more about what else is open on the machine. The
-   operator asked for this to be explained before deciding; a recommendation goes with the
-   spec.
+   tool something about where each utterance came from. What is the least information needed
+   to distinguish the page under test from the tool itself, other tabs, and other programs?
+   A browser/not-browser answer, or a program or window name alone, is not enough. Should
+   additional program or window details be shared to explain when the tool is not following,
+   given that they reveal more about what else is open on the machine? The operator asked
+   for this to be explained before deciding; a recommendation goes with the spec.
