@@ -194,15 +194,16 @@ From a mock-up the operator chose "Heard, with a note", and asked for a note on 
   container phrases come from the same parser that draws the page, so a container word it
   does not know ("subMenu" before a role word, already noted) is not set aside. LOW: the
   "why" text is repeated on every such row.
-- Not run with NVDA. The cases are the operator's own lines, as tests.
+- Not run with NVDA by the agent. The cases are the operator's own lines, as tests. Later the
+  same day the operator ran it with NVDA on one machine: "it works now".
 - Seen again and not acted on: an expected line that is raw markup
   (`href="https://fonts.googleapis.com/css2?...`), now on the operator's own site.
 
 ## State at end of session
 
 Branch `feat/SPEC-014-where-words-came-from`, pushed; PR #97 open as a draft. On it: the
-documents; slice A, slice C and the labelled rows (run by the operator on one machine); slice
-B's steps and messages; the rows heard moving up the page (not yet run by the operator). The
+documents; slice A, slice C, the labelled rows and the rows heard moving up the page (run by
+the operator on one machine); slice B's steps and messages (not yet checked). The
 add-on is committed in its own repository, local only.
 
 ## Hand-off notes
