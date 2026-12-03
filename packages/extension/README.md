@@ -159,6 +159,14 @@ What to know before you use it:
   HTML*: a picture of those words as a heading, a link, a button. The drawing is not a third
   set of words. Words with no shape, such as "out of list", are named under it as not drawn.
   When the words differ, the expected words are drawn too.
+- **Moving up the page.** NVDA announces a landmark, list, or table on the line where you
+  enter it. Moving down, that is its first line; moving up, its last. The expected words are
+  for moving down. When NVDA's words are the same apart from such an announcement, the row is
+  **Heard**, and a note names the announcement and says why. A row whose other words differ
+  is still **Heard differently**.
+- **"visited" is not compared.** NVDA says it for a link you have opened before. The page
+  cannot show that, so the word is never expected and is left out when comparing. A row
+  where NVDA said it says so.
 - **Every word NVDA says is listed. Words that are not about your page are marked.** With
   the NVDA add-on from version 0.2.0, each thing NVDA says arrives with one word for what it
   was about: this extension's own pages, some other web document, or anything else

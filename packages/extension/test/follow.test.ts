@@ -8,7 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { speak } from "../../core/src/index";
-import { actionFor, followingText, matchUtterance, MISSES_FOR_HINT, nextRequest, NO_ABOUT_NOTE, normalize, similarity, REREAD_MS, stepText, stepTo, subjectOf, SUBJECT_TAGS, tallyAfter, type Following, type Tally } from "../src/follow";
+import { containerDifference, containerPhrases, coreText, actionFor, followingText, matchUtterance, MISSES_FOR_HINT, nextRequest, NO_ABOUT_NOTE, normalize, similarity, REREAD_MS, stepText, stepTo, subjectOf, SUBJECT_TAGS, tallyAfter, type Following, type Tally } from "../src/follow";
 
 const fixtures = join(__dirname, "..", "..", "core", "test", "fixtures");
 const recording = JSON.parse(readFileSync(join(fixtures, "nvda", "nvda-reading.json"), "utf8")) as { lines: Array<{ parts: string[] }> };
@@ -236,5 +236,75 @@ describe("stepping through the expected lines with no screen reader (SPEC-014 AC
     expect(stepText(2, 72, "not-visible")).toBe("Line 3 of 72. Its element is not visible on the page.");
     expect(stepText(2, 72, "outside")).toBe("Line 3 of 72. Its element is outside the part of the page in view.");
     for (const answer of ["stale", "refused"] as const) expect(stepText(2, 72, answer)).toContain("press the toolbar icon");
+  });
+});
+
+describe("moving up the page: a container announced on another line (operator, 2026-12-03)", () => {
+  // The operator's page. Moving down, NVDA says the landmark on its first line, ABSystem.
+  // Moving up, it says it on the last line, JL, and nothing about it on ABSystem.
+  const lines = [
+    { text: "same page link Skip to main content", parts: ["same page", "link", "Skip to main content"], at: 0, end: 1 },
+    { text: "navigation landmark same page link current page ABSystem", parts: ["navigation landmark", "same page", "link", "current page", "ABSystem"], at: 1, end: 2 },
+    { text: "Search plants, batches, strains... edit", parts: ["Search plants, batches, strains...", "edit"], at: 2, end: 3 },
+    { text: "menu button collapsed subMenu Notifications", parts: ["menu button", "collapsed", "subMenu", "Notifications"], at: 3, end: 4 },
+    { text: "menu button collapsed subMenu JL", parts: ["menu button", "collapsed", "subMenu", "JL"], at: 4, end: 5 },
+    { text: "list with 2 items link Home", parts: ["list", "with 2 items", "link", "Home"], at: 5, end: 6 },
+    { text: "link About", parts: ["link", "About"], at: 6, end: 7 },
+  ];
+  const said = (parts: string[]): string => parts.join(" ");
+
+  it("finds the container announcements in an utterance", () => {
+    expect(containerPhrases(["navigation landmark", "link", "ABSystem"])).toEqual(["navigation landmark"]);
+    expect(containerPhrases(["out of list", "menu button", "collapsed", "subMenu", "Open Navigation Menu"])).toEqual(["out of list"]);
+    expect(containerPhrases(["link", "Home"])).toEqual([]);
+  });
+
+  it("compares the rest of the words, leaving out the announcements and visited", () => {
+    expect(coreText(["navigation landmark", "same page", "link", "current page", "ABSystem"])).toBe("same page link current page absystem");
+    expect(coreText(["link", "visited", "same page", "current page", "ABSystem"])).toBe("link same page current page absystem");
+  });
+
+  it("says which announcement is on one side only when the rest is the same", () => {
+    expect(containerDifference(["navigation landmark", "menu button", "collapsed", "subMenu", "JL"], lines[4]!.parts)).toEqual({ missing: [], added: ["navigation landmark"] });
+    expect(containerDifference(["menu button", "collapsed", "subMenu", "JL"], ["navigation landmark", "menu button", "collapsed", "subMenu", "JL"])).toEqual({ missing: ["navigation landmark"], added: [] });
+  });
+
+  it("is not that when another word differs, or when nothing does", () => {
+    expect(containerDifference(["navigation landmark", "menu button", "expanded", "subMenu", "JL"], lines[4]!.parts)).toBeNull();
+    expect(containerDifference(lines[4]!.parts, lines[4]!.parts)).toBeNull();
+    // An utterance that is only an announcement has no words to compare.
+    expect(containerDifference(["navigation landmark"], ["navigation landmark"])).toBeNull();
+  });
+
+  it("counts the line as heard, with the difference, and without the expected words as a mismatch", () => {
+    const following: Following = { lines, position: 5 };
+    const parts = ["navigation landmark", "menu button", "collapsed", "subMenu", "JL"];
+    const step = nextRequest(following, said(parts), parts);
+    expect(step.position).toBe(4);
+    expect(step.context).toEqual({ missing: [], added: ["navigation landmark"] });
+    expect(step.request).toEqual({ at: 4, end: 5, words: said(parts) });
+  });
+
+  it("finds a short line whose list was announced elsewhere, which likeness alone would miss", () => {
+    const following: Following = { lines, position: 6 };
+    const parts = ["link", "Home"];
+    // Without the parts the two-word line matches nothing.
+    expect(nextRequest({ lines, position: 6 }, said(parts)).request).toBe("dim");
+    const step = nextRequest(following, said(parts), parts);
+    expect(step.position).toBe(5);
+    expect(step.context).toEqual({ missing: ["list with 2 items"], added: [] });
+  });
+
+  it("still reports a real difference in the words as a difference", () => {
+    const parts = ["menu button", "expanded", "subMenu", "Notifications"];
+    const step = nextRequest({ lines, position: 4 }, said(parts), parts);
+    expect(step.position).toBe(3);
+    expect(step.context).toBeUndefined();
+    expect(step.request).toEqual({ at: 3, end: 4, words: said(parts), expected: lines[3]!.text });
+  });
+
+  it("leaves an exact match, and speech that is no line, as they were", () => {
+    expect(nextRequest({ lines, position: 2 }, lines[3]!.text, lines[3]!.parts)).toEqual({ request: { at: 3, end: 4, words: lines[3]!.text }, position: 3 });
+    expect(nextRequest({ lines, position: 2 }, "Document1 Word", ["Document1", "Word"]).request).toBe("dim");
   });
 });

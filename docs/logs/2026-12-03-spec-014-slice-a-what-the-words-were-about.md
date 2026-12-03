@@ -168,25 +168,53 @@ which is what the band is for. It was not asked about.
   uses Previous and Next. LOW: the notice repeats part of the caveat above it.
 - Not run in a browser, with or without NVDA. Not looked at on screen.
 
+## Moving up the page (the same day)
+
+The operator ran stepping and the labelled rows: "it works now when stepping forward". Moving
+backward with NVDA, many rows were "Heard differently". Their guess was that NVDA re-reads
+history; then that "visited" was the cause. Neither: their two screenshots showed "visited"
+said in both directions, in a row marked "same words" going down. What differed going up was
+"navigation landmark", said on the landmark's last line (JL) and not on its first (ABSystem).
+Explained in the session with the two rows side by side.
+
+From a mock-up the operator chose "Heard, with a note", and asked for a note on "visited".
+
+- `follow.ts`: `containerPhrases`, `coreText`, `containerDifference`. `nextRequest` takes the
+  utterance's parts and returns `context` when only a container announcement differs; the
+  request then carries no `expected`. `matchUtterance` also finds a line whose words are the
+  same apart from such announcements, near the position, which lets two-word lines match.
+- `sitePage.ts`: `heard(..., context)`: status Heard, the verdict "same words, apart from
+  where a container is announced", and the note. `saidVisited` and the line on "visited".
+- `panel.ts`: passes the parts in and the context on.
+- SPEC-014: a second backfill section. README updated.
+- Tests: 12 added, one changed. `pnpm verify`: 434 passed, 4 expected failures.
+- Stage 5.5 on this change. No HIGH. MEDIUM, kept: the new match is by equal words near the
+  position, so a repeated short line (two links with the same text, one in a list and one
+  not) can be taken for its neighbour; the window keeps it near, and the nearest wins. The
+  container phrases come from the same parser that draws the page, so a container word it
+  does not know ("subMenu" before a role word, already noted) is not set aside. LOW: the
+  "why" text is repeated on every such row.
+- Not run with NVDA. The cases are the operator's own lines, as tests.
+- Seen again and not acted on: an expected line that is raw markup
+  (`href="https://fonts.googleapis.com/css2?...`), now on the operator's own site.
+
 ## State at end of session
 
 Branch `feat/SPEC-014-where-words-came-from`, pushed; PR #97 open as a draft. On it: the
-documents; slice A (confirmed by the operator on one machine); slice B's steps and messages;
-the labelled rows; slice C. The last three have not been run by the operator. The add-on is
-committed in its own repository, local only.
+documents; slice A, slice C and the labelled rows (run by the operator on one machine); slice
+B's steps and messages; the rows heard moving up the page (not yet run by the operator). The
+add-on is committed in its own repository, local only.
 
 ## Hand-off notes
 
-1. The operator's look: `pnpm build`, reload the extension, close and reopen the panel.
-   - Whole-page view: a heard row's three labels; a row heard differently; "Not drawn".
-   - Reading "NVDA (in Chrome)", with NVDA off: Next, Previous, click a line; the dashed
-     outline and its label on the page; press the toolbar icon again and step once more (the
-     fixed case); "Hear it with NVDA".
-   - The set-up steps and the messages for not connecting.
+1. The operator's look: `pnpm build`, reload the extension, close and reopen the panel. Move
+   down a page with NVDA, then back up through a landmark and a list. The rows at their edges
+   should be "Heard" with the note; a row where NVDA says "visited" should say it is not
+   compared.
 2. The carried add-on file (B3, with AC-16, AC-17, AC-19) waits for the add-on's public
    repository and for ADR-0007 to be accepted. Both are the operator's. It is the only part
    of SPEC-014 not built.
 3. When the work laptop can be used again: slice A on NVDA 2026.1.
-4. Still open: whether Pause should keep dropping words, given "never leave out words"
-   (SPEC-014 section 11, point 6); the three faults seen on eur-lex.europa.eu; ADR-0004
-   point 4.
+4. Its own task, seen on two sites now: expected lines that are raw markup as text.
+5. Still open: whether Pause should keep dropping words, given "never leave out words"
+   (SPEC-014 section 11, point 6); "subMenu" before a role word; ADR-0004 point 4.

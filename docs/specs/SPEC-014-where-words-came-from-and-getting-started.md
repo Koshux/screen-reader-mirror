@@ -300,6 +300,32 @@ words" or "differs" beside the label. "NVDA's words drawn as HTML": the drawing,
 "Not drawn: ..." for words it has no shape for. When the words differ, "Expected words drawn
 as HTML" follows. A row for speech that is no line of the page has no "Expected" part.
 
+### Backfill, 2026-12-03: moving up the page
+
+The operator moved up the page with NVDA and many rows turned "Heard differently". NVDA
+announces a container (a landmark, a list, a table) on the line where its edge is crossed.
+Moving down that is the container's first line; moving up, its last. The expected lines are
+worked out for moving down, so on the way up the announcement is on another line than
+expected, and both lines were reported as differences. The page was not at fault and NVDA was
+right.
+
+From a mock-up the operator chose: such a row counts as heard, with a note.
+
+- When NVDA's words and the expected ones are the same once container announcements are
+  taken out, the row is "Heard". The verdict beside "Expected" reads "same words, apart from
+  where a container is announced", and a note names the announcement that was expected and
+  not said, or said and not expected, and says why.
+- A row whose other words differ is still "Heard differently".
+- A short line (two words) whose list or landmark was announced elsewhere is now found too.
+  Before, it matched nothing and was listed as "Not on the page".
+- The label on the real page shows NVDA's words for such a line, without "expected:".
+- **"visited".** The operator took it for the cause. It is not: NVDA says it for a link whose
+  address is in the browser's history, in either direction, and the comparison has always
+  left it out, since the page cannot show it. Nothing on the row said so. A row where NVDA
+  said "visited" now carries a line saying it is not compared and why.
+- Known limit: the tool does not know which way NVDA is moving. It recognises the result, not
+  the direction.
+
 ## 8. Test plan
 
 | AC | Test | Layer | File |

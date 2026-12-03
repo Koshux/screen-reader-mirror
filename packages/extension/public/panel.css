@@ -94,6 +94,8 @@ body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > #setup, 
 .site-page .verdict.differs { color: var(--note); }
 .site-page .expected-words { font: 12px/1.5 ui-monospace, Consolas, monospace; }
 .site-page .row.differs .expected-words { color: var(--note); }
+.site-page .context { font-size: 12px; line-height: 1.4; color: var(--muted); margin-top: 3px; padding-left: 8px; border-left: 2px solid var(--line); }
+.site-page .context .why { font-size: 11px; }
 .site-page .not-drawn { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .site-page .cell { padding: 6px 10px; border-radius: 4px; overflow-wrap: anywhere; min-width: 0; }
 .site-page .cell:empty { padding: 0; }

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { speak, type SpokenLine } from "../../core/src/index";
 import type { Look, PageLook } from "../src/messages";
-import { applyLook, contrast, families, HEADINGS, parseColor, readableBackground, safe, bandText, DRAWN, notDrawn, PARTS, SitePage, STATUS, NARROW_FONT_CAP, type LookOptions } from "../src/sitePage";
+import { applyLook, contrast, families, HEADINGS, parseColor, readableBackground, safe, bandText, DRAWN, notDrawn, PARTS, saidVisited, SitePage, STATUS, NARROW_FONT_CAP, type LookOptions } from "../src/sitePage";
 
 const fixtures = join(__dirname, "..", "..", "core", "test", "fixtures");
 const src = join(__dirname, "..", "src");
@@ -309,7 +309,9 @@ describe("following NVDA (AC-8, AC-10)", () => {
     expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.differs);
     expect(row.querySelector(".verdict")?.className).toBe("verdict differs");
     expect(row.querySelector(".expected-words")?.textContent).toBe("banner landmark link Home");
-    expect(row.querySelector(".expected-words")?.nextElementSibling?.className).toBe("drawn");
+    // NVDA said "visited" here: the note that it is not compared comes before the drawing.
+    expect(row.querySelector(".expected-words")?.nextElementSibling?.className).toBe("context visited");
+    expect(row.querySelector(".context.visited")?.nextElementSibling?.className).toBe("drawn");
     // The drawing stays the page's own: the expected line, in its look.
     expect(cell(row).querySelector("a")?.textContent).toBe("Home");
   });
@@ -592,5 +594,60 @@ describe("the three parts of a heard row, each labelled (operator, 2026-12-03)",
     const row = site.heard(1, lines[1]!.parts)!;
     expect(labels(row)).toEqual([PARTS.said, PARTS.expected, DRAWN.said]);
     expect(row.querySelectorAll(".said-words, .expected-words, .drawn")).toHaveLength(3);
+  });
+});
+
+describe("a row heard with a container announced on another line, and the note on visited (operator, 2026-12-03)", () => {
+  const lines = [
+    { text: "navigation landmark same page link current page ABSystem", parts: ["navigation landmark", "same page", "link", "current page", "ABSystem"] },
+    { text: "menu button collapsed subMenu JL", parts: ["menu button", "collapsed", "subMenu", "JL"] },
+  ];
+
+  it("counts as heard, says the words are the same apart from the container, and names it", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(0, ["link", "visited", "same page", "current page", "ABSystem"], undefined, { missing: ["navigation landmark"], added: [] })!;
+    expect(row.className).toBe("row heard current");
+    expect(row.querySelector(".status .state")?.textContent).toBe(STATUS.heard);
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.sameApart);
+    expect(row.querySelector(".verdict")?.className).toBe("verdict same");
+    const note = row.querySelector(".context:not(.visited)")!;
+    expect(note.children[0]!.textContent).toBe("Expected here and not said: navigation landmark.");
+    expect(note.querySelector(".why")?.textContent).toBe(PARTS.why);
+    expect(PARTS.why).toContain("Moving up the page");
+    // One drawing: there is no mismatch to draw a second time.
+    expect(row.querySelectorAll(".drawn .page-html")).toHaveLength(1);
+  });
+
+  it("names an announcement NVDA made here that was expected on another line", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(1, ["navigation landmark", "menu button", "collapsed", "subMenu", "JL"], undefined, { missing: [], added: ["navigation landmark"] })!;
+    const note = row.querySelector(".context")!;
+    expect(note.children).toHaveLength(2);
+    expect(note.children[0]!.textContent).toBe("Said here and not expected: navigation landmark.");
+  });
+
+  it("says that visited is not compared, wherever NVDA said it", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(0, ["navigation landmark", "link", "visited", "same page", "current page", "ABSystem"])!;
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.same);
+    expect(row.querySelector(".context.visited")?.textContent).toBe(PARTS.visited);
+    expect(PARTS.visited).toContain("a link you have opened before");
+    // Not said: no note.
+    expect(site.heard(1, lines[1]!.parts)!.querySelector(".context")).toBeNull();
+    expect(saidVisited(["link", "visited", "Home"])).toBe(true);
+    expect(saidVisited(["visited link", "Home"])).toBe(true);
+    expect(saidVisited(["link", "Revisited"])).toBe(false);
+  });
+
+  it("keeps a real difference a difference, even when a container differs too", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(1, ["menu button", "expanded", "subMenu", "JL"], lines[1]!.text)!;
+    expect(row.className).toBe("row heard differs current");
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.differs);
+    expect(row.querySelector(".context")).toBeNull();
   });
 });

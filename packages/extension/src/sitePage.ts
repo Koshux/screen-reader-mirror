@@ -23,6 +23,7 @@
  * The container must be `inert`, as for the other re-built page: nothing in it can be focused,
  * clicked, or read by a screen reader, under the keyboard or under the mouse.
  */
+import type { ContainerDifference } from "./follow";
 import { mirrorPieces, type Piece } from "./mirror";
 import { MirrorPage } from "./mirrorPage";
 import { BOX_PROPERTIES, TEXT_PROPERTIES, type Look, type PageLook } from "./messages";
@@ -162,7 +163,18 @@ export const PARTS = {
   differs: "differs",
   /** Words NVDA said that have nothing to draw, such as leaving a list. */
   notDrawn: "Not drawn",
+  /** Beside "Expected": the same, apart from a landmark or list announced on another line. */
+  sameApart: "same words, apart from where a container is announced",
+  missing: "Expected here and not said",
+  added: "Said here and not expected",
+  why: "NVDA announces a landmark, list, or table on the line where you enter it. Moving up the page, that is another line than moving down. The expected words are for moving down.",
+  visited: '"visited" is not compared: NVDA says it for a link you have opened before, which the page cannot show.',
 } as const;
+
+/** True when NVDA said "visited" in an utterance. */
+export function saidVisited(parts: readonly string[]): boolean {
+  return parts.some((part) => part.trim().toLowerCase().split(/\s+/).includes("visited"));
+}
 
 /** The labels of the drawings. The second is shown only when the words differ. */
 export const DRAWN = {
@@ -291,7 +303,7 @@ export class SitePage {
    * ones, and is then kept under them.
    * @return the row, for bringing into view
    */
-  heard(index: number, parts: readonly string[], expected?: string): HTMLElement | null {
+  heard(index: number, parts: readonly string[], expected?: string, context?: ContainerDifference): HTMLElement | null {
     const row = this.rows[index];
     if (!row) return null;
     row.el.className = expected === undefined ? "row heard" : "row heard differs";
@@ -302,8 +314,19 @@ export class SitePage {
     // the reader to guess whether the two were the same.
     const differs = expected !== undefined;
     const label = this.piece("div", "part", PARTS.expected);
-    label.append(" ", this.piece("span", differs ? "verdict differs" : "verdict same", differs ? PARTS.differs : PARTS.same));
+    const verdict = differs ? PARTS.differs : context ? PARTS.sameApart : PARTS.same;
+    label.append(" ", this.piece("span", differs ? "verdict differs" : "verdict same", verdict));
     row.words.append(label, this.piece("div", "expected-words", row.expected));
+    if (context && !differs) {
+      // Heard: the words matched. Only a container was announced on another line, and why.
+      const note = this.piece("div", "context", "");
+      if (context.missing.length > 0) note.append(this.piece("div", "", `${PARTS.missing}: ${context.missing.join(", ")}.`));
+      if (context.added.length > 0) note.append(this.piece("div", "", `${PARTS.added}: ${context.added.join(", ")}.`));
+      note.append(this.piece("div", "why", PARTS.why));
+      row.words.append(note);
+    }
+    // "visited" shows among NVDA's words and is left out of the comparison: say so.
+    if (saidVisited(parts)) row.words.append(this.piece("div", "context visited", PARTS.visited));
     this.html(row.words, parts, differs ? row.expectedParts : undefined);
     this.setCurrent(row);
     return row.el;

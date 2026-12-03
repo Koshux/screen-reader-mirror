@@ -287,12 +287,16 @@ async function outline(parts: readonly string[]): Promise<void> {
   if (!now) return;
   const said = utteranceText(parts);
   const turn = ++outlineTurn;
-  const step = nextRequest(now, said);
+  const step = nextRequest(now, said, parts);
   now.position = step.position;
   // The count is shown, not announced: this element is not a live region.
   tally = tallyAfter(tally, step.request !== "dim");
   outlineState.textContent = followingText(now.lines.length, tally, away);
-  showRow(step.request === "dim" || step.request === null ? sitePage.unexpected(parts) : sitePage.heard(step.position, parts, step.request.expected));
+  showRow(
+    step.request === "dim" || step.request === null
+      ? sitePage.unexpected(parts)
+      : sitePage.heard(step.position, parts, step.request.expected, step.context),
+  );
   if (!outlineBox.checked) return;
   const answer = await highlightTab(chrome.scripting, now.tabId, step.request);
   if (turn !== outlineTurn) return;
@@ -304,11 +308,11 @@ async function outline(parts: readonly string[]): Promise<void> {
     // The page is not the one that was read: read it again and try these words once more.
     lastReread = Date.now();
     if (!(await readForOutline(now.tabId)) || turn !== outlineTurn || !following) return;
-    const again = nextRequest(following, said);
+    const again = nextRequest(following, said, parts);
     following.position = again.position;
     if (again.request !== "dim" && again.request !== null) {
       // The rows may have been drawn afresh: mark this line in them too.
-      showRow(sitePage.heard(again.position, parts, again.request.expected));
+      showRow(sitePage.heard(again.position, parts, again.request.expected, again.context));
       void highlightTab(chrome.scripting, following.tabId, again.request);
     }
   }
