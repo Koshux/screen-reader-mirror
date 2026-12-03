@@ -2,7 +2,7 @@
 date: 2026-12-03
 spec: SPEC-014
 branch: feat/SPEC-014-where-words-came-from
-status: in-progress # slice A built and tested without NVDA; awaiting the operator's trial
+status: complete # slice A; confirmed by the operator on one machine
 ---
 
 # Log: SPEC-014 slice A, what NVDA's words were about
@@ -99,23 +99,36 @@ Privacy: no new permission, no new address; the manifest and no-network tests ar
 and pass. The add-on sends one of three words, and a test reads every message it can send.
 Core unchanged, so no changeset.
 
+## The operator's trial, the same day
+
+The operator installed add-on 0.2.0 and the build on their own laptop: "it works now", and
+"on this laptop it is working flawlessly". They asked for the add-on to be committed.
+
+- Add-on committed in its own repository as 53a4b1a (0.2.0). That repository has no remote
+  yet, so it is on this machine only.
+- Not run on the work laptop (NVDA 2026.1): its VPN is down and nothing can be done on it for
+  now. The operator's decision: assume it works there, and fix it later if it does not. The
+  names the add-on uses were read in NVDA's source at `release-2026.1` and are the same; that
+  is the only evidence for that version.
+- Not reported by the operator, so not known: which tag each of the six cases of task A1
+  gave, one by one, and whether speech felt slower. "Flawlessly" is taken as none of them
+  being wrong.
+- SPEC-014: status, A1 and A2 ticked with this result. README updated.
+
 ## State at end of session
 
 Branch `feat/SPEC-014-where-words-came-from`, pushed; PR #97 open as a draft with the
-documents and slice A. The add-on's changes are in its working tree, built, not committed.
+documents and slice A, confirmed by the operator on one machine. The add-on is committed in
+its own repository, local only.
 
 ## Hand-off notes
 
-1. The operator's trial (task A1), on both NVDA versions. Install
-   `dist/screenReaderMirror-0.2.0.nvda-addon` from the add-on's folder, `pnpm build` here,
-   reload the extension, close and reopen the panel. Then try: the mouse over the panel; the
-   keyboard in the panel; the page; another program; the browser's address bar; another tab.
-   For each, which tag the lines got, and whether NVDA felt slower.
-2. If the tags are wrong, the spec's section 9 has the fallbacks. Nothing else is built on
-   slice A until the trial is in.
-3. Commit the add-on in its own repository when the operator says so.
-4. Then, on this same PR: slice B's steps and messages (B2), which wait for nothing. The
-   carried file (B3) waits for the add-on's public repository and for ADR-0007. Slice C needs
-   a mock-up first.
-5. Still open: whether Pause should keep dropping words, given "never leave out words"
-   (section 11, point 6); the three faults seen on eur-lex.europa.eu; ADR-0004 point 4.
+1. Next on this same PR: slice B's steps and messages (task B2), which wait for nothing. The
+   panel's instructions still describe the terminal helper and the logging level, which a
+   developer with the add-on never needs.
+2. The carried add-on file (B3) waits for the add-on's public repository and for ADR-0007 to
+   be accepted. Slice C needs a mock-up first.
+3. When the work laptop can be used again: the six cases of task A1 on NVDA 2026.1.
+4. Still open: whether Pause should keep dropping words, given "never leave out words"
+   (SPEC-014 section 11, point 6); the three faults seen on eur-lex.europa.eu; ADR-0004
+   point 4.

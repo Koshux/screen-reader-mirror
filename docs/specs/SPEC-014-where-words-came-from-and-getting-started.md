@@ -1,7 +1,7 @@
 ---
 id: SPEC-014
 title: Where NVDA's words came from, and getting started from inside the tool
-status: in-progress # Stage 2.5 on 2026-12-02, see section 11; slice A built 2026-12-03, awaiting the operator's trial with NVDA
+status: in-progress # Stage 2.5 on 2026-12-02, see section 11; slice A built and confirmed by the operator with NVDA on one machine, 2026-12-03; B and C not started
 journeys: [JNY-012, JNY-011]
 target: extension # and the NVDA add-on, in its own repository
 created: 2026-12-02
@@ -257,12 +257,14 @@ sending no `about`, and AC-13 covers it.
 ## 7. Task breakdown
 
 Slice A
-- [ ] A1. Trial, by the operator, on NVDA 2026.1 and the current version: mouse over the
+- [x] A1. Trial, by the operator, on NVDA 2026.1 and the current version: mouse over the
       panel, keyboard in the panel, the page, another tab, another program, the address bar.
       Record what each gave and whether speech felt slower. Change this spec if it disagrees.
       The trial uses the build of A2 and A3 below, whose marks show the word for each line, so
-      no throwaway build was made (2026-12-03).
-- [x] A2. Add-on 0.2.0 with its tests. Built in its own repository, not committed there.
+      no throwaway build was made (2026-12-03). Result, 2026-12-03: on the operator's own
+      laptop, "it is working flawlessly". Not run on NVDA 2026.1: the work laptop could not
+      be used. The operator's decision: assume it works there, and fix it later if it does not.
+- [x] A2. Add-on 0.2.0 with its tests. Committed in its own repository (53a4b1a).
 - [x] A3. Panel: subject, marked lines, band, "not following", tests.
 - [ ] A4. READMEs, `pnpm verify`, Stage 5.5, log, PR. The add-on is committed in its own
       repository.

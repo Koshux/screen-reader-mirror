@@ -163,7 +163,7 @@ What to know before you use it:
     fit no line, shown as "Not on the page".
   - With the terminal helper, or an add-on before 0.2.0, nothing is marked and the panel says
     so when it connects.
-  - Built and tested without NVDA. Not yet run with a real NVDA.
+  - Run with a real NVDA on one machine (the current NVDA). Not yet run on NVDA 2026.1.
 - The controls stay at the top while the list grows. Untick **Keep the newest line in view**,
   or just scroll back, to read earlier lines without being pulled down.
 - **Open in a full tab** moves the live view into a browser tab of its own, with room to read
