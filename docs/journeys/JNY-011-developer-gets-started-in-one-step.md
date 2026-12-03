@@ -1,9 +1,9 @@
 ---
 id: JNY-011
 title: A developer gets the tool working in one step, and adds their real screen reader in a few clicks
-status: draft # the operator approves
+status: approved # open questions answered by the operator on 2026-12-02
 persona: a sighted developer who has heard of the tool and has ten minutes to try it
-related-specs: []
+related-specs: [SPEC-014]
 created: 2026-12-01
 ---
 
@@ -106,12 +106,25 @@ What the first real use on a second machine showed, as input for the spec:
 - Publishing to the stores, as a release task. This journey says what the experience must be;
   the listings are how some of it is reached.
 
+## Decisions (operator, 2026-12-02)
+
+The three open questions were answered. Where an answer changes the story or a criterion
+above, the answer wins; the text above is left as first written so the change can be seen.
+
+1. **The pairing code stays.** It is what keeps anything but the tool from listening. So the
+   criterion "no code to copy" is withdrawn: the developer pastes one code, which the screen
+   reader has already put on the clipboard. The rest of that criterion stands: no setting to
+   change in the screen reader, and no terminal.
+2. **The tool hands over the screen reader addition itself.** The addition stays its own
+   work under its own licence (GPL-2); the tool stays MIT. The developer gets it from inside
+   the tool and does not go looking for it.
+3. **Stepping through the page without a screen reader is in the first release.** The
+   operator's caution: what it shows is an assumption, something anyone could work out, and
+   the tool only proves anything with NVDA. So it must look like an assumption, and must point
+   to the real thing.
+
+One spec round covers this journey and JNY-012 (SPEC-014).
+
 ## Open questions
 
-1. May the connection to the screen reader be made without a code the developer copies? The
-   code exists so that nothing but the tool can listen. Removing it needs another way to keep
-   that promise, and the operator's agreement.
-2. May the tool hand over the screen reader addition itself, given that the addition is under
-   a different licence (GPL-2) from the tool (MIT)?
-3. Should stepping through the page without a screen reader be part of the first release of
-   this journey, or follow it?
+None.
