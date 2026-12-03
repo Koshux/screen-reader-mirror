@@ -7,7 +7,7 @@ import { highlightTab, readTab, type ReadResult } from "./read";
 import { actionFor, followingText, nextRequest, stepText, stepTo, NO_ABOUT_NOTE, subjectOf, SUBJECT_TAGS, tallyAfter, type Away, type Following, type Tally } from "./follow";
 import { lineId, renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
 import { listen, parsePairing } from "./live";
-import { BAD_CODE, LIVE_ENDS, LIVE_IDLE, QUIET } from "./liveText";
+import { BAD_CODE, LIVE_ENDS, LIVE_IDLE, newerAddonText, QUIET } from "./liveText";
 import { mirrorPieces } from "./mirror";
 import { MirrorPage } from "./mirrorPage";
 import { SitePage } from "./sitePage";
@@ -54,6 +54,12 @@ const setupFolded = document.getElementById("setup-folded")!;
 function foldSetup(folded: boolean): void {
   setup.hidden = folded;
   setupFolded.hidden = !folded;
+}
+const addonNewer = document.getElementById("addon-newer")!;
+/** The offer of the carried add-on when an older one connected (SPEC-014 AC-19); nothing hides it. */
+function offerNewer(text: string | undefined): void {
+  document.getElementById("addon-newer-text")!.textContent = text ?? "";
+  addonNewer.hidden = text === undefined;
 }
 /** This page opened in a tab of its own, for room: it shows the live view only. */
 const WIDE = location.hash === "#live";
@@ -353,6 +359,7 @@ function disconnect(): void {
   clearTimeout(quietTimer);
   connectButton.textContent = "Connect";
   foldSetup(false);
+  offerNewer(undefined);
   pauseButton.disabled = true;
   setPaused(false);
 }
@@ -391,6 +398,7 @@ async function connect(): Promise<void> {
           (sender.about ? "" : NO_ABOUT_NOTE);
         status.textContent = connectedText;
         foldSetup(true);
+        offerNewer(newerAddonText(sender.addon));
         pauseButton.disabled = false;
         // Bring the controls to the top and start following from here.
         document.getElementById("live-bar")?.scrollIntoView({ block: "start" });

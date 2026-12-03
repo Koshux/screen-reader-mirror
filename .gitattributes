@@ -7,3 +7,6 @@
 
 # Generated lockfile — collapse diffs in review.
 pnpm-lock.yaml linguist-generated=true -diff
+
+# The carried NVDA add-on is a built file: never touch its bytes (ADR-0007).
+*.nvda-addon binary

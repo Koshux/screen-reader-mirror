@@ -63,16 +63,21 @@ A browser extension cannot hear a screen reader, so an NVDA add-on on your compu
 words on ([SPEC-010](../../docs/specs/SPEC-010-nvda-live-bridge.md),
 [SPEC-014](../../docs/specs/SPEC-014-where-words-came-from-and-getting-started.md)).
 
-1. Install the NVDA add-on, **Screen Reader Mirror**, version 0.2.0 or later. It is its own
-   work under its own licence (GPL-2 or later) and is not published yet: use the
-   `.nvda-addon` file you were given. Open the file; NVDA asks once whether to install it.
+1. Install the NVDA add-on, **Screen Reader Mirror for NVDA**. In the panel, choose
+   **NVDA, live** and use the download in step 1. Open the file; NVDA asks once whether to
+   install it. The add-on is its own work under its own licence (GPL-2 or later); its source
+   is at https://github.com/Koshux/screen-reader-mirror-nvda. The extension carries the built
+   file unchanged, with its licence text and a notice, in [`addon/`](addon/NOTICE.md)
+   ([ADR-0007](../../docs/decisions/ADR-0007-extension-carries-the-nvda-add-on.md)).
 2. In NVDA's menu: **Tools**, **Screen Reader Mirror**. A pairing code is put on the clipboard.
 3. In the panel: choose **NVDA, live**, paste the pairing code, press **Connect**.
 4. Use NVDA on any page, with any of its commands. Each thing it says is a new line.
 5. When you are done: choose the same item in NVDA's menu again.
 
 The pairing code stays: it is what keeps anything but this extension from listening. When the
-panel cannot connect it says which part is missing and what to do.
+panel cannot connect it says which part is missing and what to do. When an add-on older than
+the carried one connects, the panel says so and offers the newer file; the older one still
+works.
 
 For work on the tool itself there is also a terminal helper that reads NVDA's log; it needs
 NVDA's logging level changed and is described in the [CLI README](../cli/README.md). The two

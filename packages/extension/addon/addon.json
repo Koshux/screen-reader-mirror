@@ -1,0 +1,9 @@
+{
+  "name": "Screen Reader Mirror for NVDA",
+  "file": "screenReaderMirror-0.2.0.nvda-addon",
+  "version": "0.2.0",
+  "sha256": "602413a7615f47f618232db5ba57e6d00f1654e5a0f57e7193218d20e53b1e43",
+  "licence": "GPL-2.0-or-later",
+  "source": "https://github.com/Koshux/screen-reader-mirror-nvda",
+  "release": "https://github.com/Koshux/screen-reader-mirror-nvda/releases/tag/v0.2.0"
+}

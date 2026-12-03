@@ -199,12 +199,41 @@ From a mock-up the operator chose "Heard, with a note", and asked for a note on 
 - Seen again and not acted on: an expected line that is raw markup
   (`href="https://fonts.googleapis.com/css2?...`), now on the operator's own site.
 
+## The carried add-on file (task B3)
+
+The operator made the add-on's repository public, published release `v0.2.0`, accepted
+ADR-0007, and asked for the hand-over. From a mock-up: the download inside step 1.
+
+- `packages/extension/addon/`: the built file, `COPYING`, `NOTICE.md`, `addon.json`. The file
+  is the operator's own build, copied in at their instruction. Its SHA-256
+  (`602413a7...3b1e43`) is the same as the digest GitHub records for the release's file.
+  `.gitattributes` marks `*.nvda-addon` binary. The build copies the folder to `dist/addon`.
+- `panel.html`, `panel.css`: step 1 is the download, then a small notice: own work, GPL-2 or
+  later, the source's address as words, and the licence text. A hidden line under the
+  controls for the newer file.
+- `liveText.ts`: `CARRIED`, `isOlder`, `newerAddonText`. `panel.ts`: shows the line on
+  connecting and hides it when the connection ends.
+- Narrowed: add-ons before 0.2.0 and the terminal helper give no version and cannot be told
+  apart, so the line for them does not claim to know which it is.
+- ADR-0007 marked accepted. SPEC-014: B1 and B3 ticked, a backfill section, the test plan's
+  row for AC-19 moved to `addon.test.ts`.
+- Tests: `addon.test.ts`, 14 added. `pnpm verify`: 448 passed, 4 expected failures. The built
+  `dist/addon` was listed and its file's sum checked.
+- Self code review (Stage 5.5) of this part: no HIGH. No new permission, no network call, no
+  address in the panel page or the sources. MEDIUM, not settled here: a download started from
+  a side panel with the `download` attribute has not been tried in Chrome or Edge; if the
+  browser does not save it, the fallback is the release page. LOW: the version is written in
+  three places by hand; the tests name the one that is out of step.
+- Not done: nothing was opened in a browser, and NVDA was not asked to install the downloaded
+  file.
+
 ## State at end of session
 
 Branch `feat/SPEC-014-where-words-came-from`, pushed; PR #97 open as a draft. On it: the
 documents; slice A, slice C, the labelled rows and the rows heard moving up the page (run by
-the operator on one machine); slice B's steps and messages (not yet checked). The
-add-on is committed in its own repository, local only.
+the operator on one machine); slice B's steps and messages, and the carried add-on file with
+its download (not yet checked by the operator). The add-on's repository is public, with
+release `v0.2.0`.
 
 ## Hand-off notes
 
@@ -212,9 +241,9 @@ add-on is committed in its own repository, local only.
    down a page with NVDA, then back up through a landmark and a list. The rows at their edges
    should be "Heard" with the note; a row where NVDA says "visited" should say it is not
    compared.
-2. The carried add-on file (B3, with AC-16, AC-17, AC-19) waits for the add-on's public
-   repository and for ADR-0007 to be accepted. Both are the operator's. It is the only part
-   of SPEC-014 not built.
+2. The operator's look at the hand-over: in "NVDA, live", step 1's download should save
+   `screenReaderMirror-0.2.0.nvda-addon`, and NVDA should offer to install it. Every part of
+   SPEC-014 is now built.
 3. When the work laptop can be used again: slice A on NVDA 2026.1.
 4. Its own task, seen on two sites now: expected lines that are raw markup as text.
 5. Still open: whether Pause should keep dropping words, given "never leave out words"

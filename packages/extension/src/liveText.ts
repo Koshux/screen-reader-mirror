@@ -28,6 +28,38 @@ export const LIVE_ENDS: Readonly<Record<LiveEnd, string>> = {
   lost: `The connection ended. If you stopped it in NVDA, choose ${MENU} again and paste the new code.`,
 };
 
+/** The version of the NVDA add-on file carried in `addon/` (ADR-0007). A test holds the two together. */
+export const CARRIED = "0.2.0";
+
+/** The numbers of a version such as "0.2.0", or undefined when it is not one. */
+function numbers(version: string): number[] | undefined {
+  return /^\d+(\.\d+)*$/.test(version) ? version.split(".").map(Number) : undefined;
+}
+
+/** True when `version` comes before `than`. A version that cannot be read is not called older. */
+export function isOlder(version: string, than: string): boolean {
+  const a = numbers(version);
+  const b = numbers(than);
+  if (!a || !b) return false;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const difference = (a[i] ?? 0) - (b[i] ?? 0);
+    if (difference !== 0) return difference < 0;
+  }
+  return false;
+}
+
+/**
+ * What to say on connecting when a newer add-on is carried here than the one that connected
+ * (SPEC-014 AC-19). Add-ons before 0.2.0 and the terminal helper give no version, and cannot be
+ * told apart, so the words for them do not claim to know. Nothing when there is nothing newer.
+ */
+export function newerAddonText(addon: string | null, carried: string = CARRIED): string | undefined {
+  if (addon === null) {
+    return `What connected did not give a version. If it is the NVDA add-on, it is older than ${carried}. It still works.`;
+  }
+  return isOlder(addon, carried) ? `Your NVDA add-on is ${addon}. It still works. A newer one is here.` : undefined;
+}
+
 /** Connected, and nothing heard for a while. */
 export const QUIET =
   "Connected, but NVDA has said nothing for 20 seconds. Move through a page with NVDA. " +

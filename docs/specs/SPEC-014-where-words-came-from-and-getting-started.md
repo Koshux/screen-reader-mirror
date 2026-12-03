@@ -1,7 +1,7 @@
 ---
 id: SPEC-014
 title: Where NVDA's words came from, and getting started from inside the tool
-status: in-progress # Stage 2.5 on 2026-12-02, see section 11; slices A, B (steps and messages) and C built 2026-12-03; A confirmed by the operator with NVDA on one machine; the carried add-on file (B3) waits for the operator
+status: in-progress # Stage 2.5 on 2026-12-02, see section 11; slices A, B (steps and messages) and C built 2026-12-03, the carried add-on file (B3) included; A confirmed by the operator with NVDA on one machine; B's download not yet tried by the operator
 journeys: [JNY-012, JNY-011]
 target: extension # and the NVDA add-on, in its own repository
 created: 2026-12-02
@@ -270,12 +270,13 @@ Slice A
       repository.
 
 Slice B
-- [ ] B1. Operator: the add-on's public repository; ADR-0007 accepted.
+- [x] B1. Operator: the add-on's public repository; ADR-0007 accepted. Both on 2026-12-03.
 - [x] B2. The steps and the messages (AC-15, AC-18, AC-20), which do not wait for B1. From
       a mock-up the operator chose: the add-on's steps only, the helper as one line pointing
       to its README; a message for no answer that names both causes. While connected the
       steps fold to one line. Built 2026-12-03; not yet looked at by the operator.
-- [ ] B3. The carried file, its notice, its sum, the version line (AC-16, AC-17, AC-19).
+- [x] B3. The carried file, its notice, its sum, the version line (AC-16, AC-17, AC-19).
+      Built 2026-12-03; see the backfill below. The download has not been tried in a browser.
 
 Slice C
 - [x] C1. Mock-up to the operator. Chosen 2026-12-03: Previous and Next with the position,
@@ -326,6 +327,27 @@ From a mock-up the operator chose: such a row counts as heard, with a note.
 - Known limit: the tool does not know which way NVDA is moving. It recognises the result, not
   the direction.
 
+### Backfill, 2026-12-03: the carried add-on file
+
+From a mock-up the operator chose the download inside step 1, with one small line under it.
+
+- `packages/extension/addon/` holds four things: the built file, `COPYING`, `NOTICE.md`, and
+  `addon.json` (file, version, SHA-256, licence, source, release). The build copies the folder
+  to `dist/addon`.
+- The file is the one the operator built and published as release `v0.2.0` of the add-on. It
+  was copied in at the operator's instruction, and its sum was compared with the release's
+  own digest: they are the same. ADR-0007 point 6 stands for every later file.
+- The panel writes the source's address without a scheme, as words and not as a link. The
+  panel page and the sources hold no address that could be loaded, and the existing tests of
+  that stay as they were. The full address is in `NOTICE.md` and `addon.json`.
+- AC-19, narrowed by what the add-on gives: add-ons before 0.2.0 send no version, and neither
+  does the terminal helper, so the two cannot be told apart. For them the panel says that what
+  connected gave no version, that if it is the add-on it is older, and offers the file. For an
+  add-on that gives an older version it names that version. The line sits under the controls,
+  is not announced, and goes when the connection ends.
+- The version the panel names is in `liveText.ts` (`CARRIED`) and in `panel.html`. A test
+  holds both to `addon.json`, and `addon.json` to the file's own manifest.
+
 ## 8. Test plan
 
 | AC | Test | Layer | File |
@@ -344,7 +366,7 @@ From a mock-up the operator chose: such a row counts as heard, with a note.
 | AC-13 | no `about` in `hello`: the note's text; utterances handled as before | unit | `follow.test.ts`, `live.test.ts` |
 | AC-15, AC-18, AC-20 | the page's steps; one message per way of ending, each naming a part and an action; no stored code | DOM, unit | `manifest.test.ts`, `live.test.ts` |
 | AC-16, AC-17 | the file's sum; the version inside it; the notice names licence and source | unit | `addon.test.ts` (new) |
-| AC-19 | older, same, and newer versions against the carried one | unit | `follow.test.ts` |
+| AC-19 | older, same, and newer versions against the carried one; no version given | unit, DOM | `addon.test.ts` |
 | AC-21, AC-25 | the existing manifest and no-network tests, unchanged | unit | `manifest.test.ts` |
 | AC-22, AC-23, AC-24 | next, previous, choose; the request's kind; the label's word; the list's statement and its way to the live view | unit, DOM | `render.test.ts`, `highlight.test.ts` |
 

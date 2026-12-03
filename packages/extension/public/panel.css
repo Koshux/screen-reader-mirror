@@ -27,6 +27,9 @@ p { margin: 6px 0; }
 select, input, button { font: inherit; }
 input { max-width: 100%; }
 .steps li { border-bottom: 0; padding: 1px 0; }
+/* The add-on handed over in step 1, and the notice of its own licence and source (ADR-0007). */
+.steps .download { display: block; margin: 4px 0; font-weight: 600; }
+.steps .notice { display: block; margin: 4px 0 6px; padding-top: 4px; border-top: 1px dotted var(--muted); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 code { font-family: ui-monospace, Consolas, monospace; }
 /* The live view's controls stay in reach while the list grows under them. */
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: 4px 0; }
@@ -38,7 +41,7 @@ body.wide .page-html h2 { font-size: 25px; }
 body.wide .page-html h3 { font-size: 20px; }
 body.wide #popout { display: none; }
 /* In the full tab the set-up text makes way for the drawing; the controls stay. */
-body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > #setup, body.wide #live-section > #setup-folded, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state, #site-hint, #site-fonts, #about-hint) { display: none; }
+body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > #setup, body.wide #live-section > #setup-folded, body.wide #live-section > #addon-newer, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state, #site-hint, #site-fonts, #about-hint) { display: none; }
 .views { border: 1px solid var(--line); margin: 8px 0; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .views legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
 /* The re-built page (SPEC-011): real HTML from NVDA's words, in the panel's own look. Landmarks

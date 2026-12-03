@@ -1,7 +1,7 @@
 ---
 id: ADR-0007
 title: The extension carries the NVDA add-on as a separate file under its own licence
-status: proposed # the operator decided the direction on 2026-12-02; the maintainer marks accepted
+status: accepted # by the maintainer on 2026-12-03, once the add-on's repository was public
 date: 2026-12-02
 ---
 
@@ -9,8 +9,11 @@ date: 2026-12-02
 
 ## Status
 
-proposed. The operator's answer on 2026-12-02 to JNY-011's question: yes, the extension hands
-over the NVDA add-on, the add-on stays a GPL tool, and the tool stays MIT.
+accepted, 2026-12-03. The operator's answer on 2026-12-02 to JNY-011's question: yes, the
+extension hands over the NVDA add-on, the add-on stays a GPL tool, and the tool stays MIT. On
+2026-12-03 the operator made the add-on's repository public
+(https://github.com/Koshux/screen-reader-mirror-nvda), published release `v0.2.0` with the
+built file, and accepted this record.
 
 ## Context
 
