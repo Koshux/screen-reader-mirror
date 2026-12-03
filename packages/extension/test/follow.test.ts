@@ -8,7 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { speak } from "../../core/src/index";
-import { actionFor, followingText, matchUtterance, MISSES_FOR_HINT, nextRequest, normalize, similarity, REREAD_MS, tallyAfter, type Following, type Tally } from "../src/follow";
+import { containerDifference, containerPhrases, coreText, actionFor, followingText, matchUtterance, MISSES_FOR_HINT, nextRequest, NO_ABOUT_NOTE, normalize, similarity, REREAD_MS, stepText, stepTo, subjectOf, SUBJECT_TAGS, tallyAfter, type Following, type Tally } from "../src/follow";
 
 const fixtures = join(__dirname, "..", "..", "core", "test", "fixtures");
 const recording = JSON.parse(readFileSync(join(fixtures, "nvda", "nvda-reading.json"), "utf8")) as { lines: Array<{ parts: string[] }> };
@@ -151,5 +151,160 @@ describe("the line under the bar (AC-11)", () => {
     tally = tallyAfter(tally, false);
     expect(followingText(72, tally)).toContain("if NVDA is on another page, or the page has changed a lot, press the toolbar icon");
     expect(followingText(72, tallyAfter(tally, true))).not.toContain("press the toolbar icon");
+  });
+});
+
+describe("what an utterance was about (SPEC-014 AC-7)", () => {
+  it("is the page only for a web document while the followed tab is in front", () => {
+    expect(subjectOf("web", true)).toBe("page");
+    expect(subjectOf("web", false)).toBe("elsewhere"); // another tab in front
+  });
+
+  it("is this panel for the tool's own pages, wherever the tab is", () => {
+    expect(subjectOf("tool", true)).toBe("panel");
+    expect(subjectOf("tool", false)).toBe("panel");
+  });
+
+  it("is elsewhere for anything else, and not known when the sender does not say", () => {
+    expect(subjectOf("other", true)).toBe("elsewhere");
+    expect(subjectOf("other", false)).toBe("elsewhere");
+    expect(subjectOf(undefined, true)).toBe("unknown");
+    expect(subjectOf(undefined, false)).toBe("unknown");
+  });
+
+  it("has a tag for each kind that is not the page", () => {
+    expect(SUBJECT_TAGS).toEqual({ panel: "this panel", elsewhere: "elsewhere" });
+  });
+});
+
+describe("not following (SPEC-014 AC-11, AC-13)", () => {
+  const some: Tally = { matched: 12, unmatched: 3, missesInARow: 0 };
+
+  it("says what NVDA is reading instead, and keeps the page's count", () => {
+    expect(followingText(72, some, "panel")).toBe(
+      "Not following: NVDA is reading this panel. Your page: 72 lines read from it. Of 15 things NVDA has said since, 12 matched a line and 3 did not.",
+    );
+    expect(followingText(72, some, "elsewhere")).toMatch(/^Not following: NVDA is reading something else\. Your page: 72 lines read from it\./);
+    expect(followingText(1, { matched: 0, unmatched: 0, missesInARow: 0 }, "panel")).toBe("Not following: NVDA is reading this panel. Your page: 1 line read from it.");
+  });
+
+  it("goes back to following, word for word as before", () => {
+    expect(followingText(72, some, null)).toBe(followingText(72, some));
+    expect(followingText(72, some)).toMatch(/^Following the page: 72 lines read from it\./);
+  });
+
+  it("does not advise pressing the toolbar icon while NVDA is not on the page", () => {
+    let tally: Tally = { matched: 0, unmatched: 0, missesInARow: 0 };
+    for (let i = 0; i < MISSES_FOR_HINT; i++) tally = tallyAfter(tally, false);
+    expect(followingText(72, tally)).toContain("press the toolbar icon");
+    expect(followingText(72, tally, "elsewhere")).not.toContain("press the toolbar icon");
+  });
+
+  it("has a note for a sender that cannot tell, naming the version that can", () => {
+    expect(NO_ABOUT_NOTE).toContain("cannot tell words about this panel from words about your page");
+    expect(NO_ABOUT_NOTE).toContain("0.2.0");
+  });
+});
+
+describe("stepping through the expected lines with no screen reader (SPEC-014 AC-22)", () => {
+  it("moves on and back one line, and stops at the ends", () => {
+    expect(stepTo(3, -1, "next")).toBe(0);
+    expect(stepTo(3, 0, "next")).toBe(1);
+    expect(stepTo(3, 2, "next")).toBe(2);
+    expect(stepTo(3, 2, "previous")).toBe(1);
+    expect(stepTo(3, 0, "previous")).toBe(0);
+    expect(stepTo(3, -1, "previous")).toBe(-1);
+  });
+
+  it("goes to a chosen line, and stays put for one that does not exist", () => {
+    expect(stepTo(3, -1, 2)).toBe(2);
+    expect(stepTo(3, 1, 0)).toBe(0);
+    for (const bad of [3, -1, 1.5, Number.NaN]) expect(stepTo(3, 1, bad), String(bad)).toBe(1);
+    expect(stepTo(0, -1, "next")).toBe(-1);
+    expect(stepTo(0, -1, 0)).toBe(-1);
+  });
+
+  it("says where the reader is, and what to do at the start", () => {
+    expect(stepText(-1, 72)).toBe("72 lines. Press Next, or choose a line, to see it on your page.");
+    expect(stepText(-1, 1)).toBe("1 line. Press Next, or choose a line, to see it on your page.");
+    expect(stepText(2, 72)).toBe("Line 3 of 72.");
+    expect(stepText(2, 72, "shown")).toBe("Line 3 of 72.");
+    expect(stepText(-1, 0)).toBe("This page has no lines.");
+  });
+
+  it("says when the element cannot be shown, and what to do when the page has changed", () => {
+    expect(stepText(2, 72, "not-visible")).toBe("Line 3 of 72. Its element is not visible on the page.");
+    expect(stepText(2, 72, "outside")).toBe("Line 3 of 72. Its element is outside the part of the page in view.");
+    for (const answer of ["stale", "refused"] as const) expect(stepText(2, 72, answer)).toContain("press the toolbar icon");
+  });
+});
+
+describe("moving up the page: a container announced on another line (operator, 2026-12-03)", () => {
+  // The operator's page. Moving down, NVDA says the landmark on its first line, ABSystem.
+  // Moving up, it says it on the last line, JL, and nothing about it on ABSystem.
+  const lines = [
+    { text: "same page link Skip to main content", parts: ["same page", "link", "Skip to main content"], at: 0, end: 1 },
+    { text: "navigation landmark same page link current page ABSystem", parts: ["navigation landmark", "same page", "link", "current page", "ABSystem"], at: 1, end: 2 },
+    { text: "Search plants, batches, strains... edit", parts: ["Search plants, batches, strains...", "edit"], at: 2, end: 3 },
+    { text: "menu button collapsed subMenu Notifications", parts: ["menu button", "collapsed", "subMenu", "Notifications"], at: 3, end: 4 },
+    { text: "menu button collapsed subMenu JL", parts: ["menu button", "collapsed", "subMenu", "JL"], at: 4, end: 5 },
+    { text: "list with 2 items link Home", parts: ["list", "with 2 items", "link", "Home"], at: 5, end: 6 },
+    { text: "link About", parts: ["link", "About"], at: 6, end: 7 },
+  ];
+  const said = (parts: string[]): string => parts.join(" ");
+
+  it("finds the container announcements in an utterance", () => {
+    expect(containerPhrases(["navigation landmark", "link", "ABSystem"])).toEqual(["navigation landmark"]);
+    expect(containerPhrases(["out of list", "menu button", "collapsed", "subMenu", "Open Navigation Menu"])).toEqual(["out of list"]);
+    expect(containerPhrases(["link", "Home"])).toEqual([]);
+  });
+
+  it("compares the rest of the words, leaving out the announcements and visited", () => {
+    expect(coreText(["navigation landmark", "same page", "link", "current page", "ABSystem"])).toBe("same page link current page absystem");
+    expect(coreText(["link", "visited", "same page", "current page", "ABSystem"])).toBe("link same page current page absystem");
+  });
+
+  it("says which announcement is on one side only when the rest is the same", () => {
+    expect(containerDifference(["navigation landmark", "menu button", "collapsed", "subMenu", "JL"], lines[4]!.parts)).toEqual({ missing: [], added: ["navigation landmark"] });
+    expect(containerDifference(["menu button", "collapsed", "subMenu", "JL"], ["navigation landmark", "menu button", "collapsed", "subMenu", "JL"])).toEqual({ missing: ["navigation landmark"], added: [] });
+  });
+
+  it("is not that when another word differs, or when nothing does", () => {
+    expect(containerDifference(["navigation landmark", "menu button", "expanded", "subMenu", "JL"], lines[4]!.parts)).toBeNull();
+    expect(containerDifference(lines[4]!.parts, lines[4]!.parts)).toBeNull();
+    // An utterance that is only an announcement has no words to compare.
+    expect(containerDifference(["navigation landmark"], ["navigation landmark"])).toBeNull();
+  });
+
+  it("counts the line as heard, with the difference, and without the expected words as a mismatch", () => {
+    const following: Following = { lines, position: 5 };
+    const parts = ["navigation landmark", "menu button", "collapsed", "subMenu", "JL"];
+    const step = nextRequest(following, said(parts), parts);
+    expect(step.position).toBe(4);
+    expect(step.context).toEqual({ missing: [], added: ["navigation landmark"] });
+    expect(step.request).toEqual({ at: 4, end: 5, words: said(parts) });
+  });
+
+  it("finds a short line whose list was announced elsewhere, which likeness alone would miss", () => {
+    const following: Following = { lines, position: 6 };
+    const parts = ["link", "Home"];
+    // Without the parts the two-word line matches nothing.
+    expect(nextRequest({ lines, position: 6 }, said(parts)).request).toBe("dim");
+    const step = nextRequest(following, said(parts), parts);
+    expect(step.position).toBe(5);
+    expect(step.context).toEqual({ missing: ["list with 2 items"], added: [] });
+  });
+
+  it("still reports a real difference in the words as a difference", () => {
+    const parts = ["menu button", "expanded", "subMenu", "Notifications"];
+    const step = nextRequest({ lines, position: 4 }, said(parts), parts);
+    expect(step.position).toBe(3);
+    expect(step.context).toBeUndefined();
+    expect(step.request).toEqual({ at: 3, end: 4, words: said(parts), expected: lines[3]!.text });
+  });
+
+  it("leaves an exact match, and speech that is no line, as they were", () => {
+    expect(nextRequest({ lines, position: 2 }, lines[3]!.text, lines[3]!.parts)).toEqual({ request: { at: 3, end: 4, words: lines[3]!.text }, position: 3 });
+    expect(nextRequest({ lines, position: 2 }, "Document1 Word", ["Document1", "Word"]).request).toBe("dim");
   });
 });

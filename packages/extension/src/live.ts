@@ -5,6 +5,8 @@
  * after the user chooses the live view and presses Connect.
  */
 
+import { ABOUT, type About } from "./messages";
+
 export interface Pairing {
   port: number;
   code: string;
@@ -15,11 +17,22 @@ export type LiveEnd = "stopped" | "unreachable" | "wrong-code" | "locked" | "ref
 
 export interface LiveHandlers {
   /** The helper accepted the code. `nvda` is NVDA's version when the helper could read it. */
-  onOpen(nvda: string | null): void;
-  /** One thing NVDA said: its separate announcements, in order. */
-  onSpeech(parts: string[]): void;
+  onOpen(nvda: string | null, sender: Sender): void;
+  /**
+   * One thing NVDA said: its separate announcements, in order, and what they were about when
+   * the sender can tell (SPEC-014).
+   */
+  onSpeech(parts: string[], about?: About): void;
   /** NVDA was restarted. */
   onRestart(): void;
+}
+
+/** What the sender says of itself when it greets. */
+export interface Sender {
+  /** The NVDA add-on's version, or null for the terminal helper and older add-ons. */
+  addon: string | null;
+  /** True when it says what each utterance was about. */
+  about: boolean;
 }
 
 /** Messages from the helper are small; a longer line is not one of ours. */
@@ -93,11 +106,11 @@ export async function listen(
         if (!message) continue;
         if (message.type === "hello") {
           opened = true;
-          handlers.onOpen(message.nvda);
+          handlers.onOpen(message.nvda, { addon: message.addon, about: message.about });
         } else if (!opened) {
           return "refused"; // not our helper: it greets first
         } else if (message.type === "speech") {
-          handlers.onSpeech(message.parts);
+          handlers.onSpeech(message.parts, message.about);
         } else if (message.type === "restart") {
           handlers.onRestart();
         }
@@ -113,8 +126,8 @@ export async function listen(
 }
 
 type Message =
-  | { type: "hello"; nvda: string | null }
-  | { type: "speech"; parts: string[] }
+  | { type: "hello"; nvda: string | null; addon: string | null; about: boolean }
+  | { type: "speech"; parts: string[]; about?: About }
   | { type: "restart" }
   | { type: "ping" };
 
@@ -129,12 +142,23 @@ function parseMessage(line: string): Message | null {
   }
   if (typeof data !== "object" || data === null) return null;
   const m = data as Record<string, unknown>;
-  if (m.type === "hello") return { type: "hello", nvda: typeof m.nvda === "string" ? m.nvda.slice(0, 40) : null };
+  if (m.type === "hello") {
+    return {
+      type: "hello",
+      nvda: typeof m.nvda === "string" ? m.nvda.slice(0, 40) : null,
+      addon: typeof m.addon === "string" && /^\d+(\.\d+){1,3}$/.test(m.addon) ? m.addon : null,
+      about: m.about === true,
+    };
+  }
   if (m.type === "restart" || m.type === "ping") return { type: m.type };
   if (m.type === "speech" && Array.isArray(m.parts) && m.parts.every((part) => typeof part === "string")) {
     // NVDA does not speak an empty string; a sender that passes one on is tidied here. A
     // string of one space is kept: it is what NVDA says for an empty control.
-    return { type: "speech", parts: (m.parts as string[]).filter((part) => part !== "") };
+    const message: Message = { type: "speech", parts: (m.parts as string[]).filter((part) => part !== "") };
+    // One of the three words, or nothing: any other value is dropped, never shown.
+    const about = ABOUT.find((word) => word === m.about);
+    if (about) message.about = about;
+    return message;
   }
   return null;
 }

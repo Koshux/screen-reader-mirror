@@ -63,6 +63,22 @@ export class MirrorPage {
   }
 
   /**
+   * Add one utterance that was not about the page (SPEC-014 AC-9): its words only, marked with
+   * what it was about. Nothing is drawn for it, and it opens or closes nothing.
+   */
+  aside(parts: readonly string[], tag: string): HTMLElement {
+    this.count++;
+    const line = this.doc.createElement(this.inList() ? "li" : "p");
+    line.className = "aside";
+    const label = this.doc.createElement("span");
+    label.className = "tag";
+    label.textContent = tag;
+    line.append(label, " ", parts.map((part) => part.trim()).filter(Boolean).join(" "));
+    this.parent().append(line);
+    return line;
+  }
+
+  /**
    * Add one utterance. Returns the elements it created, so a caller can mark or scroll to
    * them. An utterance usually makes one block: a paragraph, a heading, or a list item.
    */

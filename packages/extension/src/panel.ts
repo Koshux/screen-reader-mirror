@@ -4,9 +4,10 @@
  */
 import type { Mode, ReadMessage } from "./messages";
 import { highlightTab, readTab, type ReadResult } from "./read";
-import { actionFor, followingText, nextRequest, tallyAfter, type Following, type Tally } from "./follow";
-import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
-import { listen, parsePairing, type LiveEnd } from "./live";
+import { actionFor, followingText, nextRequest, stepText, stepTo, NO_ABOUT_NOTE, subjectOf, SUBJECT_TAGS, tallyAfter, type Away, type Following, type Tally } from "./follow";
+import { lineId, renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
+import { listen, parsePairing } from "./live";
+import { BAD_CODE, LIVE_ENDS, LIVE_IDLE, newerAddonText, QUIET } from "./liveText";
 import { mirrorPieces } from "./mirror";
 import { MirrorPage } from "./mirrorPage";
 import { SitePage } from "./sitePage";
@@ -42,6 +43,24 @@ const outlineState = document.getElementById("outline-state")!;
 const site = document.getElementById("site")!;
 const siteHint = document.getElementById("site-hint")!;
 const siteFonts = document.getElementById("site-fonts")!;
+const stepBar = document.getElementById("step")!;
+const stepPrevious = document.getElementById("step-previous") as HTMLButtonElement;
+const stepNext = document.getElementById("step-next") as HTMLButtonElement;
+const stepPosition = document.getElementById("step-position")!;
+const hearButton = document.getElementById("hear") as HTMLButtonElement;
+const setup = document.getElementById("setup")!;
+const setupFolded = document.getElementById("setup-folded")!;
+/** While connected the set-up steps make way for what NVDA says (SPEC-014 AC-15). */
+function foldSetup(folded: boolean): void {
+  setup.hidden = folded;
+  setupFolded.hidden = !folded;
+}
+const addonNewer = document.getElementById("addon-newer")!;
+/** The offer of the carried add-on when an older one connected (SPEC-014 AC-19); nothing hides it. */
+function offerNewer(text: string | undefined): void {
+  document.getElementById("addon-newer-text")!.textContent = text ?? "";
+  addonNewer.hidden = text === undefined;
+}
 /** This page opened in a tab of its own, for room: it shows the live view only. */
 const WIDE = location.hash === "#live";
 /** How extension pages hand the pairing code to each other. In memory only, never stored. */
@@ -85,15 +104,6 @@ const MAX_TRANSCRIPT = 2000;
 /** Connected and nothing heard for this long: NVDA's logging level may not be set (AC-7). */
 const QUIET_MS = 20_000;
 const LIVE_PAUSED = "Paused. What NVDA says now is not listed, and will not be listed later. Press Resume to carry on.";
-const LIVE_IDLE = "Not connected. Start the helper, paste its pairing code, and press Connect.";
-const LIVE_ENDS: Readonly<Record<LiveEnd, string>> = {
-  stopped: "Disconnected.",
-  unreachable: "No helper found. Run pnpm nvda:listen in the screen-reader-mirror folder and use the pairing code it prints.",
-  "wrong-code": "The helper did not accept that pairing code. Copy the code from its terminal window again.",
-  locked: "Too many wrong codes. The helper is refusing connections for one minute.",
-  refused: "Something answered at that address, but it is not the helper. Check the pairing code.",
-  lost: "The connection to the helper ended. If you stopped it, start it again and connect with its new code.",
-};
 
 let lastTab: number | undefined;
 let latest = 0;
@@ -114,6 +124,53 @@ function currentMode(): Mode {
   return asMode(modeSelect.value);
 }
 
+// Stepping with no screen reader (SPEC-014 slice C): in the "NVDA (in Chrome)" reading, each
+// expected line can be shown on the page. The words are worked out, not heard, and say so.
+/** The tab whose expected lines are listed, and the line chosen in them. */
+let stepping: { tabId: number; lines: ReadonlyArray<{ text: string; at: number; end: number }>; at: number } | undefined;
+
+/** Start, or end, stepping: after a read in the "NVDA (in Chrome)" reading, and on leaving it. */
+function setStepping(next: typeof stepping, clearPage = false): void {
+  // On leaving for the live view, the outline of the chosen line goes from the page. Not after
+  // a new read: that has already replaced the tab's highlight, and clearing now would make the
+  // tab forget the nodes of the read that has just been shown.
+  if (clearPage && stepping && stepping.at >= 0) void highlightTab(chrome.scripting, stepping.tabId, null);
+  stepping = next;
+  stepBar.hidden = !next;
+  list.classList.toggle("steppable", next !== undefined);
+  if (next) showStep();
+}
+
+function showStep(answer?: Awaited<ReturnType<typeof highlightTab>>): void {
+  if (!stepping) return;
+  const count = stepping.lines.length;
+  stepPrevious.disabled = stepping.at <= 0;
+  stepNext.disabled = count === 0 || stepping.at >= count - 1;
+  // Shown, not announced: pressing a button already tells a screen reader user what they did.
+  stepPosition.textContent = stepText(stepping.at, count, answer);
+}
+
+/** Choose a line: mark it in the list and outline its element on the page as expected words. */
+async function step(move: "next" | "previous" | number): Promise<void> {
+  const now = stepping;
+  if (!now) return;
+  const index = stepTo(now.lines.length, now.at, move);
+  if (index < 0 || (index === now.at && typeof move !== "number")) return;
+  now.at = index;
+  for (const old of Array.from(list.querySelectorAll(".chosen"))) {
+    old.classList.remove("chosen");
+    old.removeAttribute("aria-current");
+  }
+  const item = document.getElementById(lineId(index));
+  item?.classList.add("chosen");
+  item?.setAttribute("aria-current", "true");
+  item?.scrollIntoView({ block: "nearest" });
+  showStep();
+  const line = now.lines[index]!;
+  const answer = await highlightTab(chrome.scripting, now.tabId, { at: line.at, end: line.end, words: line.text, kind: "expected" });
+  if (stepping === now && now.at === index) showStep(answer);
+}
+
 function show(result: ReadResult, mode: Mode): void {
   // Cleared in every case, so a list from an earlier read is never left looking current (AC-7).
   list.replaceChildren();
@@ -122,7 +179,8 @@ function show(result: ReadResult, mode: Mode): void {
   unrecorded.textContent = "";
   unrecorded.hidden = true;
   caveat.hidden = mode !== "nvda";
-  listHeading.textContent = mode === "nvda" ? "What NVDA says" : "Reading order";
+  listHeading.textContent = mode === "nvda" ? "What NVDA is expected to say" : "Reading order";
+  setStepping(undefined);
   if (result.status === "refused") {
     status.textContent = REFUSED;
     return;
@@ -136,6 +194,7 @@ function show(result: ReadResult, mode: Mode): void {
     list.append(...renderLines(document, result.interpretation, spoken));
     unrecorded.textContent = unrecordedText(spoken);
     unrecorded.hidden = unrecorded.textContent === "";
+    if (lastTab !== undefined) setStepping({ tabId: lastTab, lines: spoken.lines, at: -1 });
   } else {
     list.append(...renderRows(document, result.interpretation));
   }
@@ -153,6 +212,24 @@ let following: (Following & { tabId: number }) | undefined;
 /** How much of what NVDA has said since the read belongs to the page. */
 let tally: Tally = { matched: 0, unmatched: 0, missesInARow: 0 };
 let lastReread = 0;
+/**
+ * What NVDA is reading when it is not the page (SPEC-014): this panel, or something else. Null
+ * while it reads the page, and while the sender cannot tell.
+ */
+let away: Away | null = null;
+
+/** NVDA went to something that is not the page, or came back to it: say so, and move nothing. */
+function setAway(next: Away | null): void {
+  if (next === away) return;
+  const wasAway = away !== null;
+  away = next;
+  sitePage.away(next !== null);
+  if (!following) return;
+  // Shown, not announced: this element is not a live region.
+  outlineState.textContent = followingText(following.lines.length, tally, away);
+  // The outline stays on the page where NVDA was, faint. Nothing of what was said goes there.
+  if (next !== null && !wasAway && outlineBox.checked) void highlightTab(chrome.scripting, following.tabId, "dim");
+}
 /** Counts requests, so an answer that arrives after a newer request is dropped. */
 let outlineTurn = 0;
 
@@ -179,7 +256,7 @@ async function readForOutline(tabId: number): Promise<boolean> {
     following.lines.length === lines.length &&
     following.lines.every((line, index) => line.text === lines[index]!.text);
   following = { tabId, lines, position: -1 };
-  outlineState.textContent = followingText(lines.length, tally);
+  outlineState.textContent = followingText(lines.length, tally, away);
   if (!same) sitePage.show(lines, result.look);
   const missing = sitePage.missingFonts;
   siteFonts.textContent =
@@ -216,12 +293,16 @@ async function outline(parts: readonly string[]): Promise<void> {
   if (!now) return;
   const said = utteranceText(parts);
   const turn = ++outlineTurn;
-  const step = nextRequest(now, said);
+  const step = nextRequest(now, said, parts);
   now.position = step.position;
   // The count is shown, not announced: this element is not a live region.
   tally = tallyAfter(tally, step.request !== "dim");
-  outlineState.textContent = followingText(now.lines.length, tally);
-  showRow(step.request === "dim" || step.request === null ? sitePage.unexpected(parts) : sitePage.heard(step.position, parts, step.request.expected));
+  outlineState.textContent = followingText(now.lines.length, tally, away);
+  showRow(
+    step.request === "dim" || step.request === null
+      ? sitePage.unexpected(parts)
+      : sitePage.heard(step.position, parts, step.request.expected, step.context),
+  );
   if (!outlineBox.checked) return;
   const answer = await highlightTab(chrome.scripting, now.tabId, step.request);
   if (turn !== outlineTurn) return;
@@ -233,11 +314,11 @@ async function outline(parts: readonly string[]): Promise<void> {
     // The page is not the one that was read: read it again and try these words once more.
     lastReread = Date.now();
     if (!(await readForOutline(now.tabId)) || turn !== outlineTurn || !following) return;
-    const again = nextRequest(following, said);
+    const again = nextRequest(following, said, parts);
     following.position = again.position;
     if (again.request !== "dim" && again.request !== null) {
       // The rows may have been drawn afresh: mark this line in them too.
-      showRow(sitePage.heard(again.position, parts, again.request.expected));
+      showRow(sitePage.heard(again.position, parts, again.request.expected, again.context));
       void highlightTab(chrome.scripting, following.tabId, again.request);
     }
   }
@@ -271,11 +352,14 @@ function setPaused(next: boolean): void {
 }
 
 function disconnect(): void {
+  setAway(null);
   clearOutline();
   connection?.abort();
   connection = undefined;
   clearTimeout(quietTimer);
   connectButton.textContent = "Connect";
+  foldSetup(false);
+  offerNewer(undefined);
   pauseButton.disabled = true;
   setPaused(false);
 }
@@ -284,9 +368,7 @@ function watchQuiet(): void {
   clearTimeout(quietTimer);
   if (paused) return; // silence is expected while paused
   quietTimer = setTimeout(() => {
-    status.textContent =
-      "Connected, but NVDA has said nothing for 20 seconds. If you are using it, check that its logging " +
-      "level is Input/output (NVDA Settings, Privacy and security).";
+    status.textContent = QUIET;
     quietTimer = undefined;
   }, QUIET_MS);
   // Back from the hint: say so once. The status is not touched for each utterance, or NVDA
@@ -297,7 +379,7 @@ function watchQuiet(): void {
 async function connect(): Promise<void> {
   const pairing = parsePairing(pairingInput.value);
   if (!pairing) {
-    status.textContent = "That is not a pairing code. It looks like 51712-K7QFM2XD9TRAB3CE and is printed by pnpm nvda:listen.";
+    status.textContent = BAD_CODE;
     return;
   }
   disconnect();
@@ -310,9 +392,13 @@ async function connect(): Promise<void> {
   const end = await listen(
     pairing,
     {
-      onOpen(nvda) {
-        connectedText = `Connected${nvda ? ` to NVDA ${nvda}` : ""}. Move through a page with NVDA; what it says is listed below.`;
+      onOpen(nvda, sender) {
+        connectedText =
+          `Connected${nvda ? ` to NVDA ${nvda}` : ""}. Move through a page with NVDA; what it says is listed below.` +
+          (sender.about ? "" : NO_ABOUT_NOTE);
         status.textContent = connectedText;
+        foldSetup(true);
+        offerNewer(newerAddonText(sender.addon));
         pauseButton.disabled = false;
         // Bring the controls to the top and start following from here.
         document.getElementById("live-bar")?.scrollIntoView({ block: "start" });
@@ -320,20 +406,32 @@ async function connect(): Promise<void> {
         if (wantsRead() && !following && lastTab !== undefined) void readForOutline(lastTab);
         watchQuiet();
       },
-      onSpeech(parts) {
+      onSpeech(parts, about) {
         // Paused: dropped, not held back. What NVDA says elsewhere never reaches the list.
         if (paused || utteranceText(parts) === "") return;
-        // Both lists are kept, so switching between them loses nothing.
-        const item = renderUtterance(document, parts);
-        transcript.append(item);
+        // What the words were about. With no page followed, any web page's words are plain lines.
+        const subject = subjectOf(about, !following || following.tabId === lastTab);
+        const tag = subject === "panel" || subject === "elsewhere" ? SUBJECT_TAGS[subject] : undefined;
+        // Both lists are kept, so switching between them loses nothing. No word is left out:
+        // one that is not about the page stays in its place, marked.
+        transcript.append(renderUtterance(document, parts, tag));
         // A very long session starts the page again, so it does not grow without end.
         if (page.count >= MAX_TRANSCRIPT) page.clear();
-        page.add(mirrorPieces(parts));
         while (transcript.childElementCount > MAX_TRANSCRIPT) transcript.firstElementChild?.remove();
-        // Follow the newest line only when asked to, and only when the reader is already at
-        // the end: scrolling back to read is never undone by the next line.
-        if (followBox.checked && pinned) window.scrollTo(0, document.documentElement.scrollHeight);
-        void outline(parts);
+        if (tag) {
+          // Not the page's: never matched to a line, and the row NVDA was on stays where it is.
+          // The view is not scrolled for it either.
+          page.aside(parts, tag);
+          sitePage.elsewhere(parts, tag);
+          setAway(subject as Away);
+        } else {
+          page.add(mirrorPieces(parts));
+          // Follow the newest line only when asked to, and only when the reader is already at
+          // the end: scrolling back to read is never undone by the next line.
+          if (followBox.checked && pinned) window.scrollTo(0, document.documentElement.scrollHeight);
+          setAway(null);
+          void outline(parts);
+        }
         watchQuiet();
       },
       onRestart() {
@@ -354,6 +452,7 @@ function showView(view: View): void {
   liveSection.hidden = !live;
   readingSection.hidden = live;
   if (live) {
+    setStepping(undefined, true);
     caveat.hidden = true;
     unrecorded.hidden = true;
     status.textContent = LIVE_IDLE;
@@ -362,6 +461,20 @@ function showView(view: View): void {
     disconnect();
   }
 }
+
+stepPrevious.addEventListener("click", () => void step("previous"));
+stepNext.addEventListener("click", () => void step("next"));
+list.addEventListener("click", (event) => {
+  if (!stepping) return;
+  const item = (event.target as Element | null)?.closest?.("li");
+  const match = /^line-(\d+)$/.exec(item?.id ?? "");
+  if (match) void step(Number(match[1]) - 1);
+});
+// The real words need NVDA: this leads to the live view (AC-24).
+hearButton.addEventListener("click", () => {
+  modeSelect.value = "live";
+  modeSelect.dispatchEvent(new Event("change"));
+});
 
 connectButton.addEventListener("click", () => {
   if (connection) {

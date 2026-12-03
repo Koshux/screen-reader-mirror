@@ -182,6 +182,10 @@ const SHEET = `
   .solid { border: 3px solid #0b4f9e; border-radius: 3px; box-shadow: 0 0 0 2px #ffffff, inset 0 0 0 1px #ffffff; }
   .dashed { border: 2px dashed #0b4f9e; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9); }
   .dim { opacity: 0.35; }
+  /* A line that is expected, not heard: dashed where a heard line is solid, in another colour. */
+  .solid.stepped { border: 3px dashed #7a4b00; box-shadow: 0 0 0 2px #ffffff; }
+  .label.stepped { border-style: dashed; }
+  .label.stepped .who { color: #f0c36a; }
   .label {
     max-width: min(420px, calc(100vw - 8px)); padding: 6px 10px; border: 1px solid #ffffff; border-radius: 4px;
     background: #1e1e1e; color: #ececec; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -190,6 +194,9 @@ const SHEET = `
   .note, .expected { display: block; color: #b0b0b0; }
   .who { color: #8ab8f5; font-weight: 600; margin-right: 6px; }
 `;
+
+/** What the label says in place of "NVDA" for a line that was not heard. */
+export const EXPECTED_LABEL = "Expected, not heard:";
 
 type TopLayer = HTMLElement & { showPopover?: () => void; hidePopover?: () => void };
 
@@ -321,16 +328,18 @@ export class Highlighter {
       const around = boxOf([container]);
       if (around && seen(around, viewport, scroll) === "visible") add("dashed", around);
     }
-    if (box && where === "visible") add("solid", box);
+    // Stepping with no screen reader: the words are expected, and look it (SPEC-014 AC-23).
+    const stepped = request.kind === "expected";
+    if (box && where === "visible") add(stepped ? "solid stepped" : "solid", box);
 
     // Dimmed: the last thing said was not this page's line, so no words are shown.
     if (!this.dimmed) {
       const label = this.doc.createElement("div");
-      label.className = "label";
+      label.className = stepped ? "label stepped" : "label";
       if (where !== "visible") label.append(this.line("note", NOTES[where]));
       const who = this.doc.createElement("span");
       who.className = "who";
-      who.textContent = "NVDA";
+      who.textContent = stepped ? EXPECTED_LABEL : "NVDA";
       // Text only (AC-10): markup in speech stays words.
       label.append(who, this.doc.createTextNode(request.words));
       if (request.expected !== undefined) label.append(this.line("expected", `expected: ${request.expected}`));

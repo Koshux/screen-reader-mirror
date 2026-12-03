@@ -59,20 +59,35 @@ The fourth choice under **Reading follows**, **NVDA, live (its real words)**, li
 NVDA says as it says it. Nothing is worked out from the page. NVDA can be muted (NVDA+Ctrl+S,
 choose "No speech"): it still reports what it would have said.
 
-A browser extension cannot hear a screen reader, so a small helper on your computer passes the
-words on ([SPEC-010](../../docs/specs/SPEC-010-nvda-live-bridge.md)).
+A browser extension cannot hear a screen reader, so an NVDA add-on on your computer passes the
+words on ([SPEC-010](../../docs/specs/SPEC-010-nvda-live-bridge.md),
+[SPEC-014](../../docs/specs/SPEC-014-where-words-came-from-and-getting-started.md)).
 
-1. In NVDA: Settings, **Privacy and security**, set **Logging level** to **Input/output**.
-2. In a terminal, in the repository folder: `pnpm nvda:listen`. It prints a pairing code.
+1. Install the NVDA add-on, **Screen Reader Mirror for NVDA**. In the panel, choose
+   **NVDA, live** and use the download in step 1. Open the file; NVDA asks once whether to
+   install it. The add-on is its own work under its own licence (GPL-2 or later); its source
+   is at https://github.com/Koshux/screen-reader-mirror-nvda. The extension carries the built
+   file unchanged, with its licence text and a notice, in [`addon/`](addon/NOTICE.md)
+   ([ADR-0007](../../docs/decisions/ADR-0007-extension-carries-the-nvda-add-on.md)).
+2. In NVDA's menu: **Tools**, **Screen Reader Mirror**. A pairing code is put on the clipboard.
 3. In the panel: choose **NVDA, live**, paste the pairing code, press **Connect**.
 4. Use NVDA on any page, with any of its commands. Each thing it says is a new line.
-5. When you are done: Ctrl+C in the terminal, and set NVDA's logging level back to **Info**.
+5. When you are done: choose the same item in NVDA's menu again.
+
+The pairing code stays: it is what keeps anything but this extension from listening. When the
+panel cannot connect it says which part is missing and what to do. When an add-on older than
+the carried one connects, the panel says so and offers the newer file; the older one still
+works.
+
+For work on the tool itself there is also a terminal helper that reads NVDA's log; it needs
+NVDA's logging level changed and is described in the [CLI README](../cli/README.md). The two
+notes below about the log file apply to the helper only.
 
 What to know before you use it:
 
-- The list shows everything NVDA says in any program while the helper runs, including
+- The list shows everything NVDA says in any program while it is on, including
   characters as you type them. Mind this when you share your screen.
-- At the Input/output level, NVDA itself writes your key presses to its log file on your disk
+- With the terminal helper only: at the Input/output level, NVDA itself writes your key presses to its log file on your disk
   (`%TEMP%\nvda.log`). The helper never sends or shows them, but the file holds them until NVDA
   restarts twice. Switch the level back when you are done.
 - **Page, re-built from its words** (the default) builds a plain HTML page from what NVDA
@@ -143,6 +158,41 @@ What to know before you use it:
     capped at 36 pixels; the full tab shows the page's own sizes.
   - Nothing in this view can be clicked or read by a screen reader, so moving the mouse over
     it adds nothing to the list. The same words are in **Words only**.
+- **A heard row keeps three things apart, each under its own label.** *NVDA said*: its
+  words, with the ones it adds as small outlined chips. *Expected*: the words that were
+  expected, written out in full, marked "same words" or "differs". *NVDA's words drawn as
+  HTML*: a picture of those words as a heading, a link, a button. The drawing is not a third
+  set of words. Words with no shape, such as "out of list", are named under it as not drawn.
+  When the words differ, the expected words are drawn too.
+- **Moving up the page.** NVDA announces a landmark, list, or table on the line where you
+  enter it. Moving down, that is its first line; moving up, its last. The expected words are
+  for moving down. When NVDA's words are the same apart from such an announcement, the row is
+  **Heard**, and a note names the announcement and says why. A row whose other words differ
+  is still **Heard differently**.
+- **"visited" is not compared.** NVDA says it for a link you have opened before. The page
+  cannot show that, so the word is never expected and is left out when comparing. A row
+  where NVDA said it says so.
+- **Every word NVDA says is listed. Words that are not about your page are marked.** With
+  the NVDA add-on from version 0.2.0, each thing NVDA says arrives with one word for what it
+  was about: this extension's own pages, some other web document, or anything else
+  ([SPEC-014](../../docs/specs/SPEC-014-where-words-came-from-and-getting-started.md)).
+  - What NVDA says about this panel (when your mouse or the keyboard goes to it) is tagged
+    **this panel**. What it says about another program is tagged **elsewhere**. Both stay in
+    their place in **Words only** and in the first re-built page, as a thin faint line.
+  - They are never matched to a line of your page, never shown as "Not on the page", and
+    never move the row NVDA was on. In the whole page view a band under the headings counts
+    them and shows the last one.
+  - While NVDA is reading something else, the line under the controls begins **Not
+    following**, the current row's mark reads **NVDA was here**, and the outline on your page
+    turns faint. All three go back when NVDA reads your page again.
+  - The add-on passes on that one word only. It never passes on an address, a window's title,
+    or a program's name.
+  - Not told apart: a second browser window, or another browser, while your page's tab is
+    still in front in its own window. Those words are tried against your page and, when they
+    fit no line, shown as "Not on the page".
+  - With the terminal helper, or an add-on before 0.2.0, nothing is marked and the panel says
+    so when it connects.
+  - Run with a real NVDA on one machine (the current NVDA). Not yet run on NVDA 2026.1.
 - The controls stay at the top while the list grows. Untick **Keep the newest line in view**,
   or just scroll back, to read earlier lines without being pulled down.
 - **Open in a full tab** moves the live view into a browser tab of its own, with room to read
@@ -155,11 +205,22 @@ What to know before you use it:
   prompt. If a later browser version asks whether the extension may reach your local network,
   the helper is on your own computer, so the answer is yes.
 
+## Stepping through the page with no screen reader
+
+In the reading **NVDA (in Chrome)**, the list is the words NVDA is expected to say. **Next**
+and **Previous** move through it, and any line can be clicked. The chosen line's element is
+outlined on your page with a dashed outline and a label that starts "Expected, not heard:".
+
+These words are worked out from the page. Nobody heard them. They are useful for finding your
+way around what a screen reader would be given; only NVDA itself proves what it says, and
+**Hear it with NVDA** takes you to the live view for that. The dashed outline and the notice
+are there so that the two are never confused.
+
 ## What it does not do yet
 
 - Follow the page as it changes. It shows the moment you pressed the icon.
-- Highlight a row's element on the page from the three reading views. The live view does
-  outline what NVDA is reading (see above).
+- Highlight a row's element on the page from the W3C and Chrome readings. The NVDA reading
+  and the live view do (see above).
 - Read closed shadow roots or frames from another site (those frames are listed as not readable).
 - Firefox.
 - List where NVDA's real words differ from the predicted lines. The on-page label shows the

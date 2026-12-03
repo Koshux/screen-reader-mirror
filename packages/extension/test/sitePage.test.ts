@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { speak, type SpokenLine } from "../../core/src/index";
 import type { Look, PageLook } from "../src/messages";
-import { applyLook, contrast, families, HEADINGS, parseColor, readableBackground, safe, DRAWN, SitePage, STATUS, NARROW_FONT_CAP, type LookOptions } from "../src/sitePage";
+import { applyLook, contrast, families, HEADINGS, parseColor, readableBackground, safe, bandText, DRAWN, notDrawn, PARTS, saidVisited, SitePage, STATUS, NARROW_FONT_CAP, type LookOptions } from "../src/sitePage";
 
 const fixtures = join(__dirname, "..", "..", "core", "test", "fixtures");
 const src = join(__dirname, "..", "src");
@@ -306,8 +306,12 @@ describe("following NVDA (AC-8, AC-10)", () => {
     expect(status(row)).toBe(`${STATUS.here}${STATUS.differs}`);
     expect(chips(row)).toEqual(["banner landmark", "link", "visited"]);
     expect(names(row)).toEqual(["House"]);
-    expect(row.querySelector(".differs")?.textContent).toBe("expected: banner landmark link Home");
-    expect(row.querySelector(".differs")?.nextElementSibling?.className).toBe("drawn");
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.differs);
+    expect(row.querySelector(".verdict")?.className).toBe("verdict differs");
+    expect(row.querySelector(".expected-words")?.textContent).toBe("banner landmark link Home");
+    // NVDA said "visited" here: the note that it is not compared comes before the drawing.
+    expect(row.querySelector(".expected-words")?.nextElementSibling?.className).toBe("context visited");
+    expect(row.querySelector(".context.visited")?.nextElementSibling?.className).toBe("drawn");
     // The drawing stays the page's own: the expected line, in its look.
     expect(cell(row).querySelector("a")?.textContent).toBe("Home");
   });
@@ -376,11 +380,11 @@ describe("the HTML of what NVDA said, under its words", () => {
     expect(root.querySelector(".drawn")).toBeNull();
     const row = site.heard(1, lines[1]!.parts)!;
     expect(drawn(row).hidden).toBe(false);
-    // A real heading, with NVDA's words for it beside it. One drawing, with no label.
+    // A real heading, with NVDA's words for it beside it. One drawing, labelled as a drawing.
     expect(drawn(row).querySelector("h1")?.textContent).toContain("Title");
     expect(drawn(row).querySelector("h1 .said")?.textContent).toBe("heading 1");
     expect(drawn(row).querySelectorAll(".page-html")).toHaveLength(1);
-    expect(drawn(row).querySelector(".label")).toBeNull();
+    expect(drawn(row).querySelector(".label")?.textContent).toBe(DRAWN.said);
     // Said again: still one drawing.
     site.heard(1, lines[1]!.parts);
     expect(row.querySelectorAll(".drawn")).toHaveLength(1);
@@ -438,5 +442,212 @@ describe("nothing is loaded (AC-12)", () => {
         expect(code, `${file}: ${forbidden}`).not.toContain(forbidden);
       }
     }
+  });
+});
+
+describe("what NVDA said that was not about the page (SPEC-014 AC-8, AC-10, AC-11, AC-12)", () => {
+  const lines = [
+    { text: "heading level 1 Welcome", parts: ["heading", "level 1", "Welcome"] },
+    { text: "link Products", parts: ["link", "Products"] },
+    { text: "link Contact", parts: ["link", "Contact"] },
+  ];
+  const band = (root: HTMLElement): HTMLElement => root.querySelector<HTMLElement>(".head .band")!;
+  const picture = (root: HTMLElement): string[] => rows(root).map((row) => `${row.className}|${row.querySelector(".status")!.textContent}|${words(row)}`);
+
+  it("has an empty, hidden band until something is said that is not the page's", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    expect(band(root).hidden).toBe(true);
+    expect(band(root).textContent).toBe("");
+    // The headings are still the three columns.
+    expect(Array.from(root.querySelectorAll(".head > div")).map((el) => el.textContent)).toEqual([...HEADINGS]);
+  });
+
+  it("counts them in the band with the last one, as text, and adds no row", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    site.heard(1, lines[1]!.parts);
+    const before = picture(root);
+    site.elsewhere(["button", "Pause"], "this panel");
+    site.elsewhere(["Document1", "<img src=x>"], "elsewhere");
+    expect(band(root).hidden).toBe(false);
+    expect(band(root).textContent).toBe(bandText(2, "elsewhere", "Document1 <img src=x>"));
+    expect(band(root).textContent).toBe('Not about your page: 2. Last: elsewhere, "Document1 <img src=x>". All of them are in "Words only".');
+    expect(band(root).querySelector("img")).toBeNull();
+    // The rows, their status, their words, and the current row are untouched.
+    expect(picture(root)).toEqual(before);
+    expect(root.querySelectorAll(".row.unexpected")).toHaveLength(0);
+    expect(root.querySelectorAll(".row.current")).toHaveLength(1);
+  });
+
+  it("changes only the current row's mark while NVDA is away, and puts it back", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(1, lines[1]!.parts)!;
+    expect(row.querySelector(".here")?.textContent).toBe(STATUS.here);
+    site.away(true);
+    expect(row.querySelector(".here")?.textContent).toBe(STATUS.was);
+    expect(STATUS.was).toBe("NVDA was here");
+    expect(row.classList.contains("current")).toBe(true);
+    expect(row.classList.contains("away")).toBe(true);
+    site.away(false);
+    expect(row.querySelector(".here")?.textContent).toBe(STATUS.here);
+    expect(row.classList.contains("away")).toBe(false);
+  });
+
+  it("is here again as soon as NVDA reads a line of the page", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    const first = site.heard(1, lines[1]!.parts)!;
+    site.away(true);
+    const next = site.heard(2, lines[2]!.parts)!;
+    expect(first.classList.contains("away")).toBe(false);
+    expect(first.querySelector(".here")).toBeNull();
+    expect(next.querySelector(".here")?.textContent).toBe(STATUS.here);
+    expect(root.querySelectorAll(".away")).toHaveLength(0);
+  });
+
+  it("does nothing when no row is current, or before a page is shown", () => {
+    const { root, site } = page();
+    site.away(true);
+    site.elsewhere(["x"], "elsewhere");
+    expect(root.childElementCount).toBe(0);
+    site.show(lines, undefined);
+    site.away(true);
+    expect(root.querySelector(".here")).toBeNull();
+  });
+
+  it("empties the band on Clear, and starts the count again", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    site.elsewhere(["a"], "this panel");
+    site.reset();
+    expect(band(root).hidden).toBe(true);
+    expect(band(root).textContent).toBe("");
+    site.elsewhere(["b"], "this panel");
+    expect(band(root).textContent).toBe(bandText(1, "this panel", "b"));
+  });
+
+  it("makes nothing that announces itself or takes the focus", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    site.heard(0, lines[0]!.parts);
+    site.elsewhere(["a"], "this panel");
+    site.away(true);
+    expect(root.querySelector("[aria-live], [role=status], [role=alert], [role=log], [tabindex]")).toBeNull();
+  });
+});
+
+describe("the three parts of a heard row, each labelled (operator, 2026-12-03)", () => {
+  const lines = [
+    { text: "out of list menu button collapsed subMenu Open Navigation Menu", parts: ["out of list", "menu button", "collapsed", "subMenu", "Open Navigation Menu"] },
+    { text: "button collapsed How do you know?", parts: ["button", "collapsed", "How do you know?"] },
+  ];
+  const labels = (row: HTMLElement): string[] => Array.from(row.querySelectorAll(".words > .part, .words .drawn .label")).map((el) => el.firstChild?.textContent ?? "");
+
+  it("writes out the expected words under their own label even when NVDA said the same", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(0, lines[0]!.parts)!;
+    // Said, expected, drawn: in that order, each named.
+    expect(labels(row)).toEqual([PARTS.said, PARTS.expected, DRAWN.said]);
+    expect(row.querySelector(".said-words .chip")?.textContent).toBe("out of list");
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.same);
+    expect(row.querySelector(".verdict")?.className).toBe("verdict same");
+    expect(row.querySelector(".expected-words")?.textContent).toBe(lines[0]!.text);
+    // The drawing is named as a drawing of NVDA's words, so it is not taken for the expectation.
+    expect(DRAWN.said).toBe("NVDA's words drawn as HTML");
+    expect(row.querySelectorAll(".drawn .page-html")).toHaveLength(1);
+  });
+
+  it("says which of NVDA's words the drawing has no shape for", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(0, lines[0]!.parts)!;
+    expect(row.querySelector(".not-drawn")?.textContent).toBe(`${PARTS.notDrawn}: out of list`);
+    expect(notDrawn([{ kind: "exit", label: "list" }, { kind: "text", text: "x" }, { kind: "exit", label: "table" }])).toEqual(["out of list", "out of table"]);
+    // Nothing is said about it when everything was drawn.
+    expect(site.heard(1, lines[1]!.parts)!.querySelector(".not-drawn")).toBeNull();
+  });
+
+  it("names both drawings when the words differ, and gives the expected words in full", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(1, ["clickable", "button", "collapsed", "How do you know?"], lines[1]!.text)!;
+    expect(labels(row)).toEqual([PARTS.said, PARTS.expected, DRAWN.said, DRAWN.expected]);
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.differs);
+    expect(row.querySelector(".expected-words")?.textContent).toBe(lines[1]!.text);
+  });
+
+  it("gives speech that is no line of the page no expected part", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.unexpected(["button", "Send"]);
+    expect(labels(row)).toEqual([PARTS.said, DRAWN.said]);
+    expect(row.querySelector(".expected-words, .verdict")).toBeNull();
+  });
+
+  it("starts each part afresh when the row is said again", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    site.heard(1, ["clickable", "button", "collapsed", "How do you know?"], lines[1]!.text);
+    const row = site.heard(1, lines[1]!.parts)!;
+    expect(labels(row)).toEqual([PARTS.said, PARTS.expected, DRAWN.said]);
+    expect(row.querySelectorAll(".said-words, .expected-words, .drawn")).toHaveLength(3);
+  });
+});
+
+describe("a row heard with a container announced on another line, and the note on visited (operator, 2026-12-03)", () => {
+  const lines = [
+    { text: "navigation landmark same page link current page ABSystem", parts: ["navigation landmark", "same page", "link", "current page", "ABSystem"] },
+    { text: "menu button collapsed subMenu JL", parts: ["menu button", "collapsed", "subMenu", "JL"] },
+  ];
+
+  it("counts as heard, says the words are the same apart from the container, and names it", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(0, ["link", "visited", "same page", "current page", "ABSystem"], undefined, { missing: ["navigation landmark"], added: [] })!;
+    expect(row.className).toBe("row heard current");
+    expect(row.querySelector(".status .state")?.textContent).toBe(STATUS.heard);
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.sameApart);
+    expect(row.querySelector(".verdict")?.className).toBe("verdict same");
+    const note = row.querySelector(".context:not(.visited)")!;
+    expect(note.children[0]!.textContent).toBe("Expected here and not said: navigation landmark.");
+    expect(note.querySelector(".why")?.textContent).toBe(PARTS.why);
+    expect(PARTS.why).toContain("Moving up the page");
+    // One drawing: there is no mismatch to draw a second time.
+    expect(row.querySelectorAll(".drawn .page-html")).toHaveLength(1);
+  });
+
+  it("names an announcement NVDA made here that was expected on another line", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(1, ["navigation landmark", "menu button", "collapsed", "subMenu", "JL"], undefined, { missing: [], added: ["navigation landmark"] })!;
+    const note = row.querySelector(".context")!;
+    expect(note.children).toHaveLength(2);
+    expect(note.children[0]!.textContent).toBe("Said here and not expected: navigation landmark.");
+  });
+
+  it("says that visited is not compared, wherever NVDA said it", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(0, ["navigation landmark", "link", "visited", "same page", "current page", "ABSystem"])!;
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.same);
+    expect(row.querySelector(".context.visited")?.textContent).toBe(PARTS.visited);
+    expect(PARTS.visited).toContain("a link you have opened before");
+    // Not said: no note.
+    expect(site.heard(1, lines[1]!.parts)!.querySelector(".context")).toBeNull();
+    expect(saidVisited(["link", "visited", "Home"])).toBe(true);
+    expect(saidVisited(["visited link", "Home"])).toBe(true);
+    expect(saidVisited(["link", "Revisited"])).toBe(false);
+  });
+
+  it("keeps a real difference a difference, even when a container differs too", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(1, ["menu button", "expanded", "subMenu", "JL"], lines[1]!.text)!;
+    expect(row.className).toBe("row heard differs current");
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.differs);
+    expect(row.querySelector(".context")).toBeNull();
   });
 });

@@ -160,8 +160,14 @@ export function renderLines(doc: Document, interpretation: Interpretation, spoke
  * One list item for one thing the screen reader said, from the live view (SPEC-010 AC-6). The
  * words are set as text, never parsed as HTML.
  */
-export function renderUtterance(doc: Document, parts: readonly string[]): HTMLLIElement {
+export function renderUtterance(doc: Document, parts: readonly string[], tag?: string): HTMLLIElement {
   const li = doc.createElement("li");
+  // Words that were not about the page stay in their place, marked with what they were about
+  // (SPEC-014 AC-9).
+  if (tag) {
+    li.className = "aside";
+    li.append(span(doc, "tag", tag), " ");
+  }
   li.append(span(doc, "spoken", utteranceText(parts)));
   return li;
 }

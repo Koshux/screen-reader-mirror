@@ -27,6 +27,9 @@ p { margin: 6px 0; }
 select, input, button { font: inherit; }
 input { max-width: 100%; }
 .steps li { border-bottom: 0; padding: 1px 0; }
+/* The add-on handed over in step 1, and the notice of its own licence and source (ADR-0007). */
+.steps .download { display: block; margin: 4px 0; font-weight: 600; }
+.steps .notice { display: block; margin: 4px 0 6px; padding-top: 4px; border-top: 1px dotted var(--muted); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 code { font-family: ui-monospace, Consolas, monospace; }
 /* The live view's controls stay in reach while the list grows under them. */
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: 4px 0; }
@@ -38,7 +41,7 @@ body.wide .page-html h2 { font-size: 25px; }
 body.wide .page-html h3 { font-size: 20px; }
 body.wide #popout { display: none; }
 /* In the full tab the set-up text makes way for the drawing; the controls stay. */
-body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state, #site-hint, #site-fonts) { display: none; }
+body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > #setup, body.wide #live-section > #setup-folded, body.wide #live-section > #addon-newer, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state, #site-hint, #site-fonts, #about-hint) { display: none; }
 .views { border: 1px solid var(--line); margin: 8px 0; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .views legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
 /* The re-built page (SPEC-011): real HTML from NVDA's words, in the panel's own look. Landmarks
@@ -84,14 +87,26 @@ body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, 
 .site-page .words { min-width: 0; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
 .site-page .chip { display: inline-block; font: 11px/1.5 ui-monospace, Consolas, monospace; color: var(--role); border: 1px solid var(--role); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
 .site-page .name { font-weight: 600; }
-.site-page .words .differs { color: var(--note); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+/* The three parts of a heard row, each under its own label: said, expected, drawn. */
+.site-page .part, .site-page .drawn .label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); line-height: 1.4; }
+.site-page .part { margin-top: 6px; }
+.site-page .words > .part:first-child { margin-top: 0; }
+.site-page .verdict { text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 4px; }
+.site-page .verdict::before { content: "\2013  "; }
+.site-page .verdict.same { color: var(--muted); }
+.site-page .verdict.differs { color: var(--note); }
+.site-page .expected-words { font: 12px/1.5 ui-monospace, Consolas, monospace; }
+.site-page .row.differs .expected-words { color: var(--note); }
+.site-page .context { font-size: 12px; line-height: 1.4; color: var(--muted); margin-top: 3px; padding-left: 8px; border-left: 2px solid var(--line); }
+.site-page .context .why { font-size: 11px; }
+.site-page .not-drawn { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .site-page .cell { padding: 6px 10px; border-radius: 4px; overflow-wrap: anywhere; min-width: 0; }
 .site-page .cell:empty { padding: 0; }
 /* NVDA's words re-built as HTML, under them. */
 .site-page .drawn { margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .site-page .drawn .page-html { margin: 0; min-height: 0; padding: 4px 10px 8px; font-size: 13px; font-weight: 400; line-height: 1.45; }
 .site-page .drawn .page-html + .page-html { border-top: 1px dashed var(--line); }
-.site-page .drawn .label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 2px; }
+.site-page .drawn .label { margin-top: 2px; }
 .site-page .drawn .landmark { margin-top: 4px; }
 /* Not heard yet: one faint line, no drawing. */
 .site-page .row.predicted { padding-top: 3px; padding-bottom: 3px; opacity: .55; }
@@ -110,19 +125,38 @@ body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, 
 .site-page .cell .image { display: inline-block; border: 1px solid currentColor; border-radius: 6px; padding: 1px 8px; font-size: 13px; }
 .site-page .cell .image.missing { border-style: dashed; }
 .site-page mark { background: var(--mark); color: var(--note); border-radius: 999px; padding: 0 8px; font: 12px system-ui, sans-serif; }
+/* What NVDA said that was not about the page (SPEC-014): kept in its place, faint, with a tag. */
+.aside { color: var(--muted); font-size: 12px; margin: 2px 0 2px 12px; padding-left: 8px; border-left: 2px dotted var(--muted); list-style: none; }
+.page-html .aside { font-weight: 400; line-height: 1.4; }
+.tag { font: 10px/1.5 ui-monospace, Consolas, monospace; text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--muted); border-radius: 3px; padding: 0 4px; margin-right: 4px; white-space: nowrap; }
+.site-page .band { grid-column: 1 / -1; margin: 6px 0 0; padding: 4px 8px; border: 1px dotted var(--muted); border-radius: 4px; font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+.site-page .band[hidden] { display: none; }
+/* NVDA is reading something else: the row it was on keeps its place, with a faint mark. */
+.site-page .row.current.away { outline-style: dashed; outline-color: var(--muted); background: transparent; }
+.site-page .row.away .here { color: var(--muted); }
+.site-page .row.away .here::before { content: "\25B7  "; }
+
 @media (max-width: 520px) {
   /* The narrow side panel: the three parts are stacked, and each says what it is. */
   .site-page { --cols: minmax(0, 1fr); }
-  .site-page .head { display: none; }
+  .site-page .head { padding: 0; border-bottom: 0; }
+  .site-page .head > div { display: none; }
+  .site-page .band { margin: 0 0 4px; }
   .site-page .row { row-gap: 4px; }
   .site-page .row.predicted .words { grid-column: auto; }
-  .site-page .row:not(.predicted) .words::before { content: "NVDA said: "; font-size: 11px; color: var(--muted); }
   .site-page .here { display: inline; margin-right: 8px; }
 }
 #status { font-weight: 600; }
 ol, ul { margin: 0; padding-left: 2.6em; }
 li { padding: 3px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 li.marked { background: var(--mark); }
+/* Stepping with no screen reader (SPEC-014): the notice, the buttons, and the chosen line. */
+.step .notice { border: 2px dashed var(--note); border-radius: 6px; padding: 6px 10px; }
+.step .notice strong { display: block; text-transform: uppercase; letter-spacing: .04em; font-size: 12px; color: var(--note); }
+.step .notice button { margin-left: 6px; }
+#step-position { margin-left: 8px; color: var(--muted); font-size: 13px; }
+#list.steppable li { cursor: pointer; }
+#list li.chosen { outline: 3px dashed var(--note); outline-offset: -3px; border-radius: 4px; }
 .role { color: var(--role); font-weight: 600; }
 .warn { color: var(--note); font-weight: 600; }
 .note { color: var(--note); font-size: 13px; }

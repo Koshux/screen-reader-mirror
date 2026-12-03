@@ -143,6 +143,54 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("div#mirror")?.hasAttribute("inert")).toBe(true);
   });
 
+  it("explains the marks on words that are not the page's, without announcing anything (SPEC-014 AC-9, AC-12)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const hint = document.querySelector("p#about-hint")!;
+    expect(hint.textContent).toContain("Every word NVDA says is listed");
+    expect(hint.textContent).toContain('"this panel" or "elsewhere"');
+    for (let el: Element | null = hint; el; el = el.parentElement) {
+      expect(el.hasAttribute("aria-live"), el.tagName).toBe(false);
+      expect(["status", "alert", "log", "marquee", "timer"]).not.toContain(el.getAttribute("role"));
+    }
+    expect(document.querySelector("#live-section [tabindex]")).toBeNull();
+  });
+
+  it("has the stepping bar, hidden at first, saying the words are worked out and not heard (SPEC-014 AC-22 to AC-24)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const bar = document.querySelector("#reading-section #step")!;
+    expect(bar.hasAttribute("hidden")).toBe(true);
+    expect(bar.querySelector(".notice strong")?.textContent).toBe("Worked out from the page. Not heard.");
+    expect(bar.querySelector(".notice")?.textContent).toContain("Only NVDA itself proves them.");
+    expect(bar.querySelector("button#hear")?.textContent).toBe("Hear it with NVDA");
+    expect(Array.from(bar.querySelectorAll("button")).map((button) => [button.id, button.getAttribute("type")])).toEqual([
+      ["hear", "button"],
+      ["step-previous", "button"],
+      ["step-next", "button"],
+    ]);
+    // Before the list it steps through, and nothing in it announces itself.
+    expect(bar.nextElementSibling?.id).toBe("list-heading");
+    expect(bar.querySelector("[aria-live], [role=status], [role=alert]")).toBeNull();
+  });
+
+  it("gives the steps for the NVDA add-on, and keeps the pairing code (SPEC-014 AC-15, AC-20)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const steps = Array.from(document.querySelectorAll("#live-section #setup ol.steps li")).map((li) => li.textContent ?? "");
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toContain("Install the NVDA add-on");
+    expect(steps[0]).toContain("GPL-2");
+    expect(steps[1]).toContain("Tools, Screen Reader Mirror");
+    expect(steps[2]).toContain("Paste the code here and press Connect");
+    // The terminal helper and the logging level are no longer steps.
+    expect(steps.join(" ")).not.toMatch(/pnpm|[Ll]ogging/);
+    expect(document.querySelector("#setup")?.textContent).toContain("packages/cli");
+    // Folded away only while connected; the code is still asked for, and not remembered by the browser.
+    expect(document.getElementById("setup")!.hasAttribute("hidden")).toBe(false);
+    expect(document.getElementById("setup-folded")!.hasAttribute("hidden")).toBe(true);
+    const code = document.querySelector<HTMLInputElement>("input#pairing")!;
+    expect(code.getAttribute("autocomplete")).toBe("off");
+    expect(code.hasAttribute("value")).toBe(false);
+  });
+
   it("does not make the transcript a live region, so NVDA does not read its own words back (SPEC-010 AC-6)", () => {
     document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
     const transcript = document.querySelector("ol#transcript")!;

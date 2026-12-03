@@ -3,7 +3,7 @@ id: JNY-012
 title: A developer sees only what the screen reader said about their page, however they use the tool
 status: draft # the operator approves; four of five questions answered 2026-12-02
 persona: a sighted developer following their real screen reader in the tool, using the mouse as they always do
-related-specs: []
+related-specs: [SPEC-014]
 created: 2026-12-01
 ---
 
@@ -126,6 +126,15 @@ want them specified together.
    of the expected lines. Another tab of the same browser is not the page.
 4. **One spec round with JNY-011.** Both change what passes between the screen reader
    addition and the browser part.
+
+### From the mock-up, the same day
+
+5. In the lists that are in the order of speaking, words that are not about the page stay
+   where they were said, as a thin faint line marked with what they were about.
+6. In the whole-page view, whose rows are in page order, they do not get rows. A band under
+   the headings gives their count and the last one; all of them are in "Words only".
+7. Not following is shown twice: a line under the controls, and the current row's mark
+   changing from "NVDA is here" to a faint "NVDA was here".
 
 ## Open questions
 

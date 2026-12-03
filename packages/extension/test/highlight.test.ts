@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { linearize } from "../../core/src/index";
-import { boxOf, Highlighter, isStale, NOTES, pickTargets, placeLabel, seen, type Box } from "../src/highlight";
+import { EXPECTED_LABEL, boxOf, Highlighter, isStale, NOTES, pickTargets, placeLabel, seen, type Box } from "../src/highlight";
 
 const rect = (left: number, top: number, width: number, height: number): Box => ({ left, top, right: left + width, bottom: top + height });
 
@@ -162,6 +162,22 @@ describe("Highlighter (AC-5 to AC-10)", () => {
     expect(parts("solid")[0]!.style.width).toBe("308px");
     expect(parts("dashed")).toHaveLength(1);
     expect(parts("label")[0]!.textContent).toBe("NVDAmain landmark heading level 1 James Lanzon");
+  });
+
+  it("draws a line that is expected, not heard, so it cannot be taken for a heard one (SPEC-014 AC-23)", () => {
+    const { highlighter } = page();
+    expect(highlighter.handle({ at: 1, end: 2, words: "heading level 1 James Lanzon", kind: "expected" })).toBe("shown");
+    expect(parts("solid")[0]!.className).toBe("solid stepped");
+    const label = parts("label")[0]!;
+    expect(label.className).toBe("label stepped");
+    expect(label.querySelector(".who")?.textContent).toBe(EXPECTED_LABEL);
+    expect(EXPECTED_LABEL).toBe("Expected, not heard:");
+    expect(label.textContent).toBe("Expected, not heard:heading level 1 James Lanzon");
+    expect(label.textContent).not.toContain("NVDA");
+    // A heard line after it is drawn as heard again.
+    highlighter.handle({ at: 1, end: 2, words: "heading level 1 James Lanzon" });
+    expect(parts("solid")[0]!.className).toBe("solid");
+    expect(parts("label")[0]!.querySelector(".who")?.textContent).toBe("NVDA");
   });
 
   it("adds the expected words for a line NVDA said differently", () => {

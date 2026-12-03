@@ -34,21 +34,33 @@
 <p id="unrecorded" class="warn" hidden></p>
 <section id="live-section" aria-labelledby="live-heading" hidden>
   <h2 id="live-heading">What NVDA is saying</h2>
-  <p class="hint">
-    NVDA's own words, as it says them, from a small helper on this computer. Nothing here is
-    worked out from the page.
-  </p>
-  <ol class="steps">
-    <li>In NVDA: Settings, Privacy and security, set Logging level to Input/output.</li>
-    <li>In a terminal, in the screen-reader-mirror folder, run <code>pnpm nvda:listen</code>.</li>
-    <li>Paste the pairing code it prints here, then press Connect.</li>
-  </ol>
-  <p class="hint">
-    Everything NVDA says is listed, in any program, including characters you type. It stays in
-    this panel only and is gone when the panel closes. Press Pause before you work in another
-    program: what NVDA says while paused is dropped. When you are done, stop the helper and
-    set NVDA's logging level back to Info.
-  </p>
+  <div id="setup">
+    <p class="hint">
+      NVDA's own words, as it says them. Nothing here is worked out from the page.
+    </p>
+    <ol class="steps">
+      <li>Install the NVDA add-on:
+        <a id="addon-download" class="download" href="addon/screenReaderMirror-0.2.0.nvda-addon" download>Download Screen Reader Mirror for NVDA 0.2.0</a>
+        Open the file; NVDA asks once whether to install it.
+        <span id="addon-notice" class="notice">The add-on is its own work, under its own licence:
+          GPL-2 or later. Source: github.com/Koshux/screen-reader-mirror-nvda.
+          <a href="addon/COPYING" download="COPYING.txt">Licence text</a></span></li>
+      <li>In NVDA's menu: Tools, Screen Reader Mirror. A pairing code is put on the clipboard.</li>
+      <li>Paste the code here and press Connect.</li>
+    </ol>
+    <p class="hint">
+      Everything NVDA says is listed, in any program, including characters you type. It stays in
+      this panel only and is gone when the panel closes. Press Pause before you work in another
+      program: what NVDA says while paused is dropped. To stop, choose the same item in NVDA's
+      menu again.
+    </p>
+    <p class="hint">
+      Working on the tool itself? There is a terminal helper too: see <code>packages/cli</code>.
+    </p>
+  </div>
+  <p id="setup-folded" class="hint" hidden>Connected. The set-up steps come back when you disconnect.</p>
+  <p id="addon-newer" class="hint" hidden><span id="addon-newer-text"></span>
+    <a href="addon/screenReaderMirror-0.2.0.nvda-addon" download>Download version 0.2.0</a></p>
   <div id="live-bar" class="bar">
     <p>
       <label for="pairing">Pairing code</label>
@@ -70,6 +82,10 @@
     </p>
   </div>
   <p id="outline-state" class="hint"></p>
+  <p id="about-hint" class="hint">
+    Every word NVDA says is listed. Words about something other than your page are marked
+    "this panel" or "elsewhere", shown faint, and never counted as your page's.
+  </p>
   <p id="mirror-hint" class="hint">
     The page as NVDA presents it, re-built from its words alone: a heading it announced is a
     heading here, a link a link, a list a list. It grows in the order NVDA speaks. The small
@@ -82,8 +98,11 @@
     one faint line. When NVDA says it, the line opens into three parts: its status, NVDA's own
     words (the words NVDA adds, such as "heading level 2" or "link", are the small outlined
     ones), and the line drawn once in the page's own colours and type. The outlined row is
-    where NVDA is now. Under a row's words, what NVDA said is re-built as a heading, a link, a
-    button; where NVDA's words differ from the expected ones, both are drawn. None of it can be
+    where NVDA is now. The middle part keeps three things apart, each under its own label: the
+    words NVDA said; the words that were expected, written out in full and marked "same words"
+    or "differs"; and NVDA's words drawn as HTML (a heading, a link, a button). The drawing is
+    a picture of the words, not a third set of words, and it says which words it has no shape
+    for. Where the words differ, the expected words are drawn too. None of it can be
     clicked or read by a screen reader, so moving the mouse over it adds nothing to the list;
     the words are in "Words only".
   </p>
@@ -97,6 +116,18 @@
   <p class="hint">Guesses from how the page looks. Check each one; some will be false alarms.</p>
   <ul id="mismatches"></ul>
 </section>
+<div id="step" class="step" hidden>
+  <p class="notice">
+    <strong>Worked out from the page. Not heard.</strong>
+    These are the words NVDA is expected to say. Only NVDA itself proves them.
+    <button id="hear" type="button">Hear it with NVDA</button>
+  </p>
+  <p>
+    <button id="step-previous" type="button">Previous</button>
+    <button id="step-next" type="button">Next</button>
+    <span id="step-position"></span>
+  </p>
+</div>
 <h2 id="list-heading">Reading order</h2>
 <ol id="list" aria-labelledby="list-heading"></ol>
 </div>

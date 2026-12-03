@@ -23,6 +23,7 @@
  * The container must be `inert`, as for the other re-built page: nothing in it can be focused,
  * clicked, or read by a screen reader, under the keyboard or under the mouse.
  */
+import type { ContainerDifference } from "./follow";
 import { mirrorPieces, type Piece } from "./mirror";
 import { MirrorPage } from "./mirrorPage";
 import { BOX_PROPERTIES, TEXT_PROPERTIES, type Look, type PageLook } from "./messages";
@@ -136,16 +137,55 @@ export const STATUS = {
   differs: "Heard differently",
   unexpected: "Not on the page",
   here: "NVDA is here",
+  /** The current row's mark while NVDA is reading something that is not the page. */
+  was: "NVDA was here",
 } as const;
+
+/** The band's words: how many utterances were not about the page, and the last of them. */
+export function bandText(count: number, tag: string, words: string): string {
+  return `Not about your page: ${count}. Last: ${tag}, "${words}". All of them are in "Words only".`;
+}
 
 /** The column headings. */
 export const HEADINGS = ["Status", "NVDA said", "On your page"] as const;
 
-/** The labels of the two drawings in a row NVDA said differently. */
-export const DRAWN = {
+/**
+ * The labels inside a heard row's middle column. Three things are kept apart and each says what
+ * it is: NVDA's own words, the words that were expected, and a drawing. The drawing is made
+ * from words; it is not a third set of words, and it is not the expectation.
+ */
+export const PARTS = {
   said: "NVDA said",
   expected: "Expected",
+  /** Beside "Expected": NVDA's words and the expected ones are the same. */
+  same: "same words",
+  /** Beside "Expected": they are not. */
+  differs: "differs",
+  /** Words NVDA said that have nothing to draw, such as leaving a list. */
+  notDrawn: "Not drawn",
+  /** Beside "Expected": the same, apart from a landmark or list announced on another line. */
+  sameApart: "same words, apart from where a container is announced",
+  missing: "Expected here and not said",
+  added: "Said here and not expected",
+  why: "NVDA announces a landmark, list, or table on the line where you enter it. Moving up the page, that is another line than moving down. The expected words are for moving down.",
+  visited: '"visited" is not compared: NVDA says it for a link you have opened before, which the page cannot show.',
 } as const;
+
+/** True when NVDA said "visited" in an utterance. */
+export function saidVisited(parts: readonly string[]): boolean {
+  return parts.some((part) => part.trim().toLowerCase().split(/\s+/).includes("visited"));
+}
+
+/** The labels of the drawings. The second is shown only when the words differ. */
+export const DRAWN = {
+  said: "NVDA's words drawn as HTML",
+  expected: "Expected words drawn as HTML",
+} as const;
+
+/** The words of an utterance that the drawing has no shape for. */
+export function notDrawn(pieces: readonly Piece[]): string[] {
+  return pieces.flatMap((piece) => (piece.kind === "exit" ? [`out of ${piece.label}`] : []));
+}
 
 interface Row {
   el: HTMLElement;
@@ -161,6 +201,10 @@ export class SitePage {
   private rows: Row[] = [];
   private current: HTMLElement | null = null;
   private unexpectedCount = 0;
+  /** Under the headings: what NVDA said that was not about the page (SPEC-014 AC-10). */
+  private band: HTMLElement | null = null;
+  private asides = 0;
+  private isAway = false;
   /** The page's own fonts that could not be used, for the note under the controls. */
   missingFonts: string[] = [];
 
@@ -181,6 +225,9 @@ export class SitePage {
     this.current = null;
     this.unexpectedCount = 0;
     this.missingFonts = [];
+    this.band = null;
+    this.asides = 0;
+    this.isAway = false;
   }
 
   /** Draw every expected line as a faint, one-line row under the headings. Replaces what was shown. */
@@ -189,6 +236,9 @@ export class SitePage {
     const head = this.doc.createElement("div");
     head.className = "head";
     for (const heading of HEADINGS) head.append(this.piece("div", "", heading));
+    this.band = this.piece("p", "band", "");
+    this.band.hidden = true;
+    head.append(this.band);
     this.root.append(head);
 
     const view = this.doc.defaultView;
@@ -214,7 +264,37 @@ export class SitePage {
     for (const el of Array.from(this.root.querySelectorAll(".row.unexpected"))) el.remove();
     this.unexpectedCount = 0;
     this.current = null;
+    this.isAway = false;
     for (const row of this.rows) this.predicted(row, row.expected);
+    this.asides = 0;
+    if (this.band) {
+      this.band.textContent = "";
+      this.band.hidden = true;
+    }
+  }
+
+  /**
+   * NVDA said something that was not about the page. It gets no row and moves nothing: the
+   * band under the headings counts it and shows the last one. The words are text, never markup.
+   */
+  elsewhere(parts: readonly string[], tag: string): void {
+    if (!this.band) return;
+    this.asides++;
+    const words = parts.map((part) => part.trim()).filter(Boolean).join(" ");
+    this.band.textContent = bandText(this.asides, tag, words);
+    this.band.hidden = false;
+  }
+
+  /**
+   * NVDA is reading something that is not the page (true), or the page again (false). The
+   * current row stays where it is; only its mark changes (AC-11).
+   */
+  away(on: boolean): void {
+    this.isAway = on;
+    if (!this.current) return;
+    this.current.classList.toggle("away", on);
+    const mark = this.current.querySelector(".here");
+    if (mark) mark.textContent = on ? STATUS.was : STATUS.here;
   }
 
   /**
@@ -223,14 +303,31 @@ export class SitePage {
    * ones, and is then kept under them.
    * @return the row, for bringing into view
    */
-  heard(index: number, parts: readonly string[], expected?: string): HTMLElement | null {
+  heard(index: number, parts: readonly string[], expected?: string, context?: ContainerDifference): HTMLElement | null {
     const row = this.rows[index];
     if (!row) return null;
     row.el.className = expected === undefined ? "row heard" : "row heard differs";
     this.state(row, expected === undefined ? STATUS.heard : STATUS.differs);
+    row.words.replaceChildren();
     this.say(row.words, parts);
-    if (expected !== undefined) row.words.append(this.piece("div", "differs", `expected: ${expected}`));
-    this.html(row.words, parts, expected !== undefined ? row.expectedParts : undefined);
+    // The expected words are always written out, with a plain verdict, so a row never leaves
+    // the reader to guess whether the two were the same.
+    const differs = expected !== undefined;
+    const label = this.piece("div", "part", PARTS.expected);
+    const verdict = differs ? PARTS.differs : context ? PARTS.sameApart : PARTS.same;
+    label.append(" ", this.piece("span", differs ? "verdict differs" : "verdict same", verdict));
+    row.words.append(label, this.piece("div", "expected-words", row.expected));
+    if (context && !differs) {
+      // Heard: the words matched. Only a container was announced on another line, and why.
+      const note = this.piece("div", "context", "");
+      if (context.missing.length > 0) note.append(this.piece("div", "", `${PARTS.missing}: ${context.missing.join(", ")}.`));
+      if (context.added.length > 0) note.append(this.piece("div", "", `${PARTS.added}: ${context.added.join(", ")}.`));
+      note.append(this.piece("div", "why", PARTS.why));
+      row.words.append(note);
+    }
+    // "visited" shows among NVDA's words and is left out of the comparison: say so.
+    if (saidVisited(parts)) row.words.append(this.piece("div", "context visited", PARTS.visited));
+    this.html(row.words, parts, differs ? row.expectedParts : undefined);
     this.setCurrent(row);
     return row.el;
   }
@@ -241,7 +338,9 @@ export class SitePage {
     const row = this.row([]);
     row.el.className = "row unexpected";
     this.state(row, STATUS.unexpected);
+    row.words.replaceChildren();
     this.say(row.words, parts);
+    // No line of the page was expected to say this, so there is no "Expected" part.
     this.html(row.words, parts, undefined);
     const head = this.root.querySelector(".head");
     if (this.current) this.current.after(row.el);
@@ -258,9 +357,11 @@ export class SitePage {
   /** One row NVDA is on at a time: it carries the mark and the words that say so. */
   private setCurrent(row: { el: HTMLElement; status: HTMLElement }): void {
     if (this.current) {
-      this.current.classList.remove("current");
+      this.current.classList.remove("current", "away");
       this.current.querySelector(".here")?.remove();
     }
+    // A row is marked because NVDA read the page: it is here again.
+    this.isAway = false;
     this.current = row.el;
     row.el.classList.add("current");
     row.status.prepend(this.piece("span", "here", STATUS.here));
@@ -280,8 +381,9 @@ export class SitePage {
 
   /** NVDA's words in the middle column: what it adds as chips, what it read as text. */
   private say(into: HTMLElement, parts: readonly string[]): void {
-    into.replaceChildren();
-    for (const piece of mirrorPieces(parts)) this.said(into, piece);
+    const words = this.piece("div", "said-words", "");
+    for (const piece of mirrorPieces(parts)) this.said(words, piece);
+    into.append(this.piece("div", "part", PARTS.said), words);
   }
 
   /**
@@ -290,13 +392,17 @@ export class SitePage {
    */
   private html(into: HTMLElement, parts: readonly string[], expectedParts: readonly string[] | undefined): void {
     const drawn = this.piece("div", "drawn", "");
-    const draw = (label: string | undefined, from: readonly string[]): void => {
+    const draw = (label: string, from: readonly string[]): void => {
+      const pieces = mirrorPieces(from);
       const part = this.piece("div", "page-html", "");
-      if (label) part.append(this.piece("div", "label", label));
-      new MirrorPage(part).add(mirrorPieces(from));
+      // Always labelled: a drawing with no label was taken for the expectation.
+      part.append(this.piece("div", "label", label));
+      new MirrorPage(part).add(pieces);
+      const left = notDrawn(pieces);
+      if (left.length > 0) part.append(this.piece("div", "not-drawn", `${PARTS.notDrawn}: ${left.join(", ")}`));
       drawn.append(part);
     };
-    draw(expectedParts ? DRAWN.said : undefined, parts);
+    draw(DRAWN.said, parts);
     if (expectedParts) draw(DRAWN.expected, expectedParts);
     into.append(drawn);
   }
