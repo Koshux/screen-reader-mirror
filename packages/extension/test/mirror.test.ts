@@ -246,3 +246,31 @@ describe("the re-built page is real HTML (AC-5, AC-6)", () => {
     expect(root.querySelector(":scope > p")?.textContent).toBe("Plain"); // not inside the old list
   });
 });
+
+describe("words that were not about the page, in the re-built page (SPEC-014 AC-9)", () => {
+  it("adds them in place as words only: no heading, link, or control is drawn", () => {
+    const root = document.createElement("div");
+    const page = new MirrorPage(root);
+    page.add(mirrorPieces(["heading", "level 1", "Welcome"]));
+    const line = page.aside(["button", "Pause", "<b>x</b>"], "this panel");
+    page.aside(["heading", "level 2", "Inbox"], "elsewhere");
+    page.add(mirrorPieces(["link", "Contact"]));
+    expect(Array.from(root.children).map((el) => `${el.tagName}.${el.className}`)).toEqual(["H1.", "P.aside", "P.aside", "P."]);
+    expect(line.querySelector(".tag")?.textContent).toBe("this panel");
+    expect(line.textContent).toBe("this panel button Pause <b>x</b>");
+    expect(root.querySelectorAll("button, h2, b")).toHaveLength(0);
+    expect(root.querySelectorAll("h1, a")).toHaveLength(2);
+    expect(page.count).toBe(4);
+  });
+
+  it("goes into the list being read as an item, and does not close the list", () => {
+    const root = document.createElement("div");
+    const page = new MirrorPage(root);
+    page.add(mirrorPieces(["list", "with 2 items", "bullet", "One"]));
+    const line = page.aside(["button", "Clear"], "this panel");
+    page.add(mirrorPieces(["bullet", "Two"]));
+    expect(line.tagName).toBe("LI");
+    const list = root.querySelector("ul")!;
+    expect(Array.from(list.children).map((el) => el.className)).toEqual(["", "aside", ""]);
+  });
+});

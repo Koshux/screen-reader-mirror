@@ -143,6 +143,18 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("div#mirror")?.hasAttribute("inert")).toBe(true);
   });
 
+  it("explains the marks on words that are not the page's, without announcing anything (SPEC-014 AC-9, AC-12)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const hint = document.querySelector("p#about-hint")!;
+    expect(hint.textContent).toContain("Every word NVDA says is listed");
+    expect(hint.textContent).toContain('"this panel" or "elsewhere"');
+    for (let el: Element | null = hint; el; el = el.parentElement) {
+      expect(el.hasAttribute("aria-live"), el.tagName).toBe(false);
+      expect(["status", "alert", "log", "marquee", "timer"]).not.toContain(el.getAttribute("role"));
+    }
+    expect(document.querySelector("#live-section [tabindex]")).toBeNull();
+  });
+
   it("does not make the transcript a live region, so NVDA does not read its own words back (SPEC-010 AC-6)", () => {
     document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
     const transcript = document.querySelector("ol#transcript")!;

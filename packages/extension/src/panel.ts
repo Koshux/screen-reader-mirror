@@ -4,7 +4,7 @@
  */
 import type { Mode, ReadMessage } from "./messages";
 import { highlightTab, readTab, type ReadResult } from "./read";
-import { actionFor, followingText, nextRequest, tallyAfter, type Following, type Tally } from "./follow";
+import { actionFor, followingText, nextRequest, NO_ABOUT_NOTE, subjectOf, SUBJECT_TAGS, tallyAfter, type Away, type Following, type Tally } from "./follow";
 import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
 import { listen, parsePairing, type LiveEnd } from "./live";
 import { mirrorPieces } from "./mirror";
@@ -153,6 +153,24 @@ let following: (Following & { tabId: number }) | undefined;
 /** How much of what NVDA has said since the read belongs to the page. */
 let tally: Tally = { matched: 0, unmatched: 0, missesInARow: 0 };
 let lastReread = 0;
+/**
+ * What NVDA is reading when it is not the page (SPEC-014): this panel, or something else. Null
+ * while it reads the page, and while the sender cannot tell.
+ */
+let away: Away | null = null;
+
+/** NVDA went to something that is not the page, or came back to it: say so, and move nothing. */
+function setAway(next: Away | null): void {
+  if (next === away) return;
+  const wasAway = away !== null;
+  away = next;
+  sitePage.away(next !== null);
+  if (!following) return;
+  // Shown, not announced: this element is not a live region.
+  outlineState.textContent = followingText(following.lines.length, tally, away);
+  // The outline stays on the page where NVDA was, faint. Nothing of what was said goes there.
+  if (next !== null && !wasAway && outlineBox.checked) void highlightTab(chrome.scripting, following.tabId, "dim");
+}
 /** Counts requests, so an answer that arrives after a newer request is dropped. */
 let outlineTurn = 0;
 
@@ -179,7 +197,7 @@ async function readForOutline(tabId: number): Promise<boolean> {
     following.lines.length === lines.length &&
     following.lines.every((line, index) => line.text === lines[index]!.text);
   following = { tabId, lines, position: -1 };
-  outlineState.textContent = followingText(lines.length, tally);
+  outlineState.textContent = followingText(lines.length, tally, away);
   if (!same) sitePage.show(lines, result.look);
   const missing = sitePage.missingFonts;
   siteFonts.textContent =
@@ -220,7 +238,7 @@ async function outline(parts: readonly string[]): Promise<void> {
   now.position = step.position;
   // The count is shown, not announced: this element is not a live region.
   tally = tallyAfter(tally, step.request !== "dim");
-  outlineState.textContent = followingText(now.lines.length, tally);
+  outlineState.textContent = followingText(now.lines.length, tally, away);
   showRow(step.request === "dim" || step.request === null ? sitePage.unexpected(parts) : sitePage.heard(step.position, parts, step.request.expected));
   if (!outlineBox.checked) return;
   const answer = await highlightTab(chrome.scripting, now.tabId, step.request);
@@ -271,6 +289,7 @@ function setPaused(next: boolean): void {
 }
 
 function disconnect(): void {
+  setAway(null);
   clearOutline();
   connection?.abort();
   connection = undefined;
@@ -310,8 +329,10 @@ async function connect(): Promise<void> {
   const end = await listen(
     pairing,
     {
-      onOpen(nvda) {
-        connectedText = `Connected${nvda ? ` to NVDA ${nvda}` : ""}. Move through a page with NVDA; what it says is listed below.`;
+      onOpen(nvda, sender) {
+        connectedText =
+          `Connected${nvda ? ` to NVDA ${nvda}` : ""}. Move through a page with NVDA; what it says is listed below.` +
+          (sender.about ? "" : NO_ABOUT_NOTE);
         status.textContent = connectedText;
         pauseButton.disabled = false;
         // Bring the controls to the top and start following from here.
@@ -320,20 +341,32 @@ async function connect(): Promise<void> {
         if (wantsRead() && !following && lastTab !== undefined) void readForOutline(lastTab);
         watchQuiet();
       },
-      onSpeech(parts) {
+      onSpeech(parts, about) {
         // Paused: dropped, not held back. What NVDA says elsewhere never reaches the list.
         if (paused || utteranceText(parts) === "") return;
-        // Both lists are kept, so switching between them loses nothing.
-        const item = renderUtterance(document, parts);
-        transcript.append(item);
+        // What the words were about. With no page followed, any web page's words are plain lines.
+        const subject = subjectOf(about, !following || following.tabId === lastTab);
+        const tag = subject === "panel" || subject === "elsewhere" ? SUBJECT_TAGS[subject] : undefined;
+        // Both lists are kept, so switching between them loses nothing. No word is left out:
+        // one that is not about the page stays in its place, marked.
+        transcript.append(renderUtterance(document, parts, tag));
         // A very long session starts the page again, so it does not grow without end.
         if (page.count >= MAX_TRANSCRIPT) page.clear();
-        page.add(mirrorPieces(parts));
         while (transcript.childElementCount > MAX_TRANSCRIPT) transcript.firstElementChild?.remove();
-        // Follow the newest line only when asked to, and only when the reader is already at
-        // the end: scrolling back to read is never undone by the next line.
-        if (followBox.checked && pinned) window.scrollTo(0, document.documentElement.scrollHeight);
-        void outline(parts);
+        if (tag) {
+          // Not the page's: never matched to a line, and the row NVDA was on stays where it is.
+          // The view is not scrolled for it either.
+          page.aside(parts, tag);
+          sitePage.elsewhere(parts, tag);
+          setAway(subject as Away);
+        } else {
+          page.add(mirrorPieces(parts));
+          // Follow the newest line only when asked to, and only when the reader is already at
+          // the end: scrolling back to read is never undone by the next line.
+          if (followBox.checked && pinned) window.scrollTo(0, document.documentElement.scrollHeight);
+          setAway(null);
+          void outline(parts);
+        }
         watchQuiet();
       },
       onRestart() {

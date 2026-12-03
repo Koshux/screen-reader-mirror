@@ -2,7 +2,7 @@
 date: 2026-12-02
 spec: SPEC-014
 branch: feat/SPEC-014-where-words-came-from
-status: in-progress # spec written and reviewed; no code; not committed
+status: complete # the spec; the build has its own log
 ---
 
 # Log: SPEC-014 written, where NVDA's words came from and getting started
@@ -65,8 +65,10 @@ No code. Stage 5.5 not required.
 
 ## State at end of session
 
-Branch `feat/SPEC-014-where-words-came-from` from `main` at 74e298c. The files above are
-written and not committed: the operator has not asked for a commit.
+Branch `feat/SPEC-014-where-words-came-from` (first named `docs/...`, renamed before its first
+push) from `main` at 74e298c. On 2026-12-03 the operator asked for the commit and the PR, with
+the implementation on the same PR: committed, pushed, PR #97 opened as a draft. The build
+continues in `2026-12-03-spec-014-slice-a-what-the-words-were-about.md`.
 
 ## Hand-off notes
 

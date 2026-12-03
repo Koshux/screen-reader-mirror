@@ -136,7 +136,14 @@ export const STATUS = {
   differs: "Heard differently",
   unexpected: "Not on the page",
   here: "NVDA is here",
+  /** The current row's mark while NVDA is reading something that is not the page. */
+  was: "NVDA was here",
 } as const;
+
+/** The band's words: how many utterances were not about the page, and the last of them. */
+export function bandText(count: number, tag: string, words: string): string {
+  return `Not about your page: ${count}. Last: ${tag}, "${words}". All of them are in "Words only".`;
+}
 
 /** The column headings. */
 export const HEADINGS = ["Status", "NVDA said", "On your page"] as const;
@@ -161,6 +168,10 @@ export class SitePage {
   private rows: Row[] = [];
   private current: HTMLElement | null = null;
   private unexpectedCount = 0;
+  /** Under the headings: what NVDA said that was not about the page (SPEC-014 AC-10). */
+  private band: HTMLElement | null = null;
+  private asides = 0;
+  private isAway = false;
   /** The page's own fonts that could not be used, for the note under the controls. */
   missingFonts: string[] = [];
 
@@ -181,6 +192,9 @@ export class SitePage {
     this.current = null;
     this.unexpectedCount = 0;
     this.missingFonts = [];
+    this.band = null;
+    this.asides = 0;
+    this.isAway = false;
   }
 
   /** Draw every expected line as a faint, one-line row under the headings. Replaces what was shown. */
@@ -189,6 +203,9 @@ export class SitePage {
     const head = this.doc.createElement("div");
     head.className = "head";
     for (const heading of HEADINGS) head.append(this.piece("div", "", heading));
+    this.band = this.piece("p", "band", "");
+    this.band.hidden = true;
+    head.append(this.band);
     this.root.append(head);
 
     const view = this.doc.defaultView;
@@ -214,7 +231,37 @@ export class SitePage {
     for (const el of Array.from(this.root.querySelectorAll(".row.unexpected"))) el.remove();
     this.unexpectedCount = 0;
     this.current = null;
+    this.isAway = false;
     for (const row of this.rows) this.predicted(row, row.expected);
+    this.asides = 0;
+    if (this.band) {
+      this.band.textContent = "";
+      this.band.hidden = true;
+    }
+  }
+
+  /**
+   * NVDA said something that was not about the page. It gets no row and moves nothing: the
+   * band under the headings counts it and shows the last one. The words are text, never markup.
+   */
+  elsewhere(parts: readonly string[], tag: string): void {
+    if (!this.band) return;
+    this.asides++;
+    const words = parts.map((part) => part.trim()).filter(Boolean).join(" ");
+    this.band.textContent = bandText(this.asides, tag, words);
+    this.band.hidden = false;
+  }
+
+  /**
+   * NVDA is reading something that is not the page (true), or the page again (false). The
+   * current row stays where it is; only its mark changes (AC-11).
+   */
+  away(on: boolean): void {
+    this.isAway = on;
+    if (!this.current) return;
+    this.current.classList.toggle("away", on);
+    const mark = this.current.querySelector(".here");
+    if (mark) mark.textContent = on ? STATUS.was : STATUS.here;
   }
 
   /**
@@ -258,9 +305,11 @@ export class SitePage {
   /** One row NVDA is on at a time: it carries the mark and the words that say so. */
   private setCurrent(row: { el: HTMLElement; status: HTMLElement }): void {
     if (this.current) {
-      this.current.classList.remove("current");
+      this.current.classList.remove("current", "away");
       this.current.querySelector(".here")?.remove();
     }
+    // A row is marked because NVDA read the page: it is here again.
+    this.isAway = false;
     this.current = row.el;
     row.el.classList.add("current");
     row.status.prepend(this.piece("span", "here", STATUS.here));

@@ -149,3 +149,20 @@ describe("spoken lines (SPEC-009 AC-6)", () => {
     );
   });
 });
+
+describe("words that were not about the page (SPEC-014 AC-9)", () => {
+  it("keeps them as a line of text with a tag saying what they were about", () => {
+    const item = renderUtterance(document, ["button", "Pause", "<img src=x onerror=alert(1)>"], "this panel");
+    expect(item.className).toBe("aside");
+    expect(item.querySelector(".tag")?.textContent).toBe("this panel");
+    expect(item.querySelector(".spoken")?.textContent).toBe("button Pause <img src=x onerror=alert(1)>");
+    expect(item.querySelector("img, button")).toBeNull();
+  });
+
+  it("leaves a line about the page exactly as it was", () => {
+    const item = renderUtterance(document, ["link", "Home"]);
+    expect(item.className).toBe("");
+    expect(item.querySelector(".tag")).toBeNull();
+    expect(item.textContent).toBe("link Home");
+  });
+});

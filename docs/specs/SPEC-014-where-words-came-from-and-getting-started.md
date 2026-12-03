@@ -1,7 +1,7 @@
 ---
 id: SPEC-014
 title: Where NVDA's words came from, and getting started from inside the tool
-status: spec-reviewed # Stage 2.5 on 2026-12-02, see section 11; not started
+status: in-progress # Stage 2.5 on 2026-12-02, see section 11; slice A built 2026-12-03, awaiting the operator's trial with NVDA
 journeys: [JNY-012, JNY-011]
 target: extension # and the NVDA add-on, in its own repository
 created: 2026-12-02
@@ -10,8 +10,10 @@ created: 2026-12-02
 # SPEC-014: Where NVDA's words came from, and getting started
 
 > One spec round for two journeys, as the operator decided on 2026-12-02: both change what
-> passes between the NVDA add-on and the extension. It is built as three slices, each its own
-> branch and pull request, in this order: A (JNY-012), B and C (JNY-011).
+> passes between the NVDA add-on and the extension. It is built as three slices, in this
+> order: A (JNY-012), B and C (JNY-011). The operator's decision on 2026-12-03: the spec and
+> its implementation are on one branch and one pull request. Where this spec says "its own
+> PR", read "its own commits on that PR".
 
 > **Self-review applied (Stage 2.5, 2026-12-02).** Reviewed against `packages/extension/src`
 > on `main` at 74e298c, the add-on at 0.1.3, and NVDA's source at `release-2026.1` and
@@ -60,7 +62,8 @@ NVDA is expected to say, each outlined on their page, marked as worked out and n
   looking upwards from an object stops after 30 steps.
 - **AC-6** The add-on imports no module beyond the allowed list its test already holds it to.
 - **AC-7** In the panel, an utterance is **about the page** when `about` is `"web"` and the
-  tab being followed is the tab in front in its window. It is **about this panel** when
+  tab being followed is the tab in front in its window, or no page is being followed at all
+  (the lists then show any web page's words plainly, as they always have). It is **about this panel** when
   `about` is `"tool"`. Otherwise, with `about` present, it is **elsewhere**. With no `about`
   it is **not known** and handled exactly as today.
 - **AC-8** An utterance about this panel or elsewhere: is not matched to any line; does not
@@ -81,8 +84,8 @@ NVDA is expected to say, each outlined on their page, marked as worked out and n
 - **AC-12** None of the elements of AC-9 to AC-11 is a live region, takes the focus, or
   scrolls the view.
 - **AC-13** With an add-on or helper that sends no `about`, the panel works as it does today
-  and says once, in the line under the controls, that this add-on cannot tell the panel's own
-  words from the page's, and which version can.
+  and says once, in the status line when it connects, that this sender cannot tell the
+  panel's own words from the page's, and which version of the add-on can.
 - **AC-14** A control in the panel can be used with the mouse or the keyboard while following
   a page, and the page's rows and current row are the same before and after.
 
@@ -217,8 +220,11 @@ sending no `about`, and AC-13 covers it.
 - **The panel opened in a full tab.** Its address is the extension's: `"tool"`.
 - **Another extension's page.** Not a connected origin: `"web"`, and since the followed tab
   is not in front, elsewhere.
-- **Another tab in front in the same window.** `"web"` and the followed tab not in front:
-  elsewhere, as the operator decided.
+- **Another tab in front in the same window.** Since SPEC-012 the panel follows the tab in
+  front: it reads the new tab when the icon has been pressed on it, and otherwise stops
+  following and says to press the icon. Until that read answers, `"web"` words are elsewhere.
+  After a refusal no page is followed, and the words are listed plainly. They are never
+  matched to the earlier page.
 - **A second browser window, or another browser, with the followed tab still in front in its
   own window.** The panel cannot tell this from the page. The words are tried against the
   page's lines and, when they fit none, shown as "Not on the page", as today. Known limit;
@@ -251,12 +257,13 @@ sending no `about`, and AC-13 covers it.
 ## 7. Task breakdown
 
 Slice A
-- [ ] A1. Trial: a build of the add-on that sends the word, and a panel that shows it beside
-      each line. The operator runs it on NVDA 2026.1 and the current version: mouse over the
+- [ ] A1. Trial, by the operator, on NVDA 2026.1 and the current version: mouse over the
       panel, keyboard in the panel, the page, another tab, another program, the address bar.
       Record what each gave and whether speech felt slower. Change this spec if it disagrees.
-- [ ] A2. Add-on 0.2.0 with its tests.
-- [ ] A3. Panel: subject, marked lines, band, "not following", tests.
+      The trial uses the build of A2 and A3 below, whose marks show the word for each line, so
+      no throwaway build was made (2026-12-03).
+- [x] A2. Add-on 0.2.0 with its tests. Built in its own repository, not committed there.
+- [x] A3. Panel: subject, marked lines, band, "not following", tests.
 - [ ] A4. READMEs, `pnpm verify`, Stage 5.5, log, PR. The add-on is committed in its own
       repository.
 

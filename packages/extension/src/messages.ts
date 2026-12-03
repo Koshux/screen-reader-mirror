@@ -6,6 +6,13 @@ import type { Interpretation, Spoken } from "screen-reader-mirror";
  */
 export type Mode = "w3c" | "chrome" | "nvda";
 
+/**
+ * What the NVDA add-on says an utterance was about (SPEC-014): a page of this extension itself,
+ * some other document that has an address, or anything else. One word, never an address.
+ */
+export type About = "tool" | "web" | "other";
+export const ABOUT: readonly About[] = ["tool", "web", "other"];
+
 /** The spoken lines without their nodes, which are the interpretation's own. */
 export type SpokenLines = Omit<Spoken, "nodes">;
 

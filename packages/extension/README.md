@@ -143,6 +143,27 @@ What to know before you use it:
     capped at 36 pixels; the full tab shows the page's own sizes.
   - Nothing in this view can be clicked or read by a screen reader, so moving the mouse over
     it adds nothing to the list. The same words are in **Words only**.
+- **Every word NVDA says is listed. Words that are not about your page are marked.** With
+  the NVDA add-on from version 0.2.0, each thing NVDA says arrives with one word for what it
+  was about: this extension's own pages, some other web document, or anything else
+  ([SPEC-014](../../docs/specs/SPEC-014-where-words-came-from-and-getting-started.md)).
+  - What NVDA says about this panel (when your mouse or the keyboard goes to it) is tagged
+    **this panel**. What it says about another program is tagged **elsewhere**. Both stay in
+    their place in **Words only** and in the first re-built page, as a thin faint line.
+  - They are never matched to a line of your page, never shown as "Not on the page", and
+    never move the row NVDA was on. In the whole page view a band under the headings counts
+    them and shows the last one.
+  - While NVDA is reading something else, the line under the controls begins **Not
+    following**, the current row's mark reads **NVDA was here**, and the outline on your page
+    turns faint. All three go back when NVDA reads your page again.
+  - The add-on passes on that one word only. It never passes on an address, a window's title,
+    or a program's name.
+  - Not told apart: a second browser window, or another browser, while your page's tab is
+    still in front in its own window. Those words are tried against your page and, when they
+    fit no line, shown as "Not on the page".
+  - With the terminal helper, or an add-on before 0.2.0, nothing is marked and the panel says
+    so when it connects.
+  - Built and tested without NVDA. Not yet run with a real NVDA.
 - The controls stay at the top while the list grows. Untick **Keep the newest line in view**,
   or just scroll back, to read earlier lines without being pulled down.
 - **Open in a full tab** moves the live view into a browser tab of its own, with room to read

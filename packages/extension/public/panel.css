@@ -38,7 +38,7 @@ body.wide .page-html h2 { font-size: 25px; }
 body.wide .page-html h3 { font-size: 20px; }
 body.wide #popout { display: none; }
 /* In the full tab the set-up text makes way for the drawing; the controls stay. */
-body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state, #site-hint, #site-fonts) { display: none; }
+body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, body.wide #live-section > p.hint:not(#mirror-hint, #outline-state, #site-hint, #site-fonts, #about-hint) { display: none; }
 .views { border: 1px solid var(--line); margin: 8px 0; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .views legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
 /* The re-built page (SPEC-011): real HTML from NVDA's words, in the panel's own look. Landmarks
@@ -110,10 +110,23 @@ body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > .steps, 
 .site-page .cell .image { display: inline-block; border: 1px solid currentColor; border-radius: 6px; padding: 1px 8px; font-size: 13px; }
 .site-page .cell .image.missing { border-style: dashed; }
 .site-page mark { background: var(--mark); color: var(--note); border-radius: 999px; padding: 0 8px; font: 12px system-ui, sans-serif; }
+/* What NVDA said that was not about the page (SPEC-014): kept in its place, faint, with a tag. */
+.aside { color: var(--muted); font-size: 12px; margin: 2px 0 2px 12px; padding-left: 8px; border-left: 2px dotted var(--muted); list-style: none; }
+.page-html .aside { font-weight: 400; line-height: 1.4; }
+.tag { font: 10px/1.5 ui-monospace, Consolas, monospace; text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--muted); border-radius: 3px; padding: 0 4px; margin-right: 4px; white-space: nowrap; }
+.site-page .band { grid-column: 1 / -1; margin: 6px 0 0; padding: 4px 8px; border: 1px dotted var(--muted); border-radius: 4px; font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+.site-page .band[hidden] { display: none; }
+/* NVDA is reading something else: the row it was on keeps its place, with a faint mark. */
+.site-page .row.current.away { outline-style: dashed; outline-color: var(--muted); background: transparent; }
+.site-page .row.away .here { color: var(--muted); }
+.site-page .row.away .here::before { content: "\25B7  "; }
+
 @media (max-width: 520px) {
   /* The narrow side panel: the three parts are stacked, and each says what it is. */
   .site-page { --cols: minmax(0, 1fr); }
-  .site-page .head { display: none; }
+  .site-page .head { padding: 0; border-bottom: 0; }
+  .site-page .head > div { display: none; }
+  .site-page .band { margin: 0 0 4px; }
   .site-page .row { row-gap: 4px; }
   .site-page .row.predicted .words { grid-column: auto; }
   .site-page .row:not(.predicted) .words::before { content: "NVDA said: "; font-size: 11px; color: var(--muted); }

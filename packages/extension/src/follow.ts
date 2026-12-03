@@ -3,7 +3,7 @@
  * the lines NVDA is expected to say; each thing NVDA really says is matched to one of them, so
  * the element it is reading can be outlined on the page. Pure: no DOM.
  */
-import type { HighlightAnswer, HighlightRequest, ShowRequest } from "./messages";
+import type { About, HighlightAnswer, HighlightRequest, ShowRequest } from "./messages";
 
 export interface Match {
   /** The index of the expected line. */
@@ -83,6 +83,29 @@ export function matchUtterance(lines: readonly string[], position: number, said:
   return best >= 0 && bestScore >= ALIKE ? { index: best, exact: false } : null;
 }
 
+/** What an utterance was about, as the panel treats it (SPEC-014 AC-7). */
+export type Subject = "page" | "panel" | "elsewhere" | "unknown";
+
+/**
+ * Whether NVDA's words were about the page being followed. The add-on gives one word; the panel
+ * knows whether the followed tab is the one in front. With no word (an older add-on, or the
+ * terminal helper) nothing is known and the words are handled as they always were.
+ */
+export function subjectOf(about: About | undefined, followedTabInFront: boolean): Subject {
+  if (about === undefined) return "unknown";
+  if (about === "tool") return "panel";
+  return about === "web" && followedTabInFront ? "page" : "elsewhere";
+}
+
+/** The tag on a line that is not about the page. */
+export const SUBJECT_TAGS = { panel: "this panel", elsewhere: "elsewhere" } as const;
+export type Away = keyof typeof SUBJECT_TAGS;
+
+/** Said once on connecting to a sender that cannot tell what its words are about (AC-13). */
+export const NO_ABOUT_NOTE =
+  " This sender cannot tell words about this panel from words about your page, so both are listed together. " +
+  "The NVDA add-on from version 0.2.0 can.";
+
 /** A page that has been read, and how far NVDA has got in it. */
 export interface Following {
   /** The expected lines, in reading order, each over the nodes [at, end) of the read. */
@@ -142,13 +165,16 @@ export function tallyAfter(tally: Tally, matched: boolean): Tally {
  * much of what NVDA has said since belongs to it. When nothing matches for a while it says
  * what to do. Shown only; the element is not a live region, so NVDA does not announce it.
  */
-export function followingText(lines: number, tally: Tally): string {
-  const read = `Following the page: ${lines} ${lines === 1 ? "line" : "lines"} read from it.`;
+export function followingText(lines: number, tally: Tally, away?: Away | null): string {
+  const count = `${lines} ${lines === 1 ? "line" : "lines"} read from it.`;
+  const read = away
+    ? `Not following: NVDA is reading ${away === "panel" ? "this panel" : "something else"}. Your page: ${count}`
+    : `Following the page: ${count}`;
   const said = tally.matched + tally.unmatched;
-  if (said === 0) return `${read} Move through that page with NVDA.`;
+  if (said === 0) return away ? read : `${read} Move through that page with NVDA.`;
   const heard = ` Of ${said} ${said === 1 ? "thing" : "things"} NVDA has said since, ${tally.matched} matched a line and ${tally.unmatched} did not.`;
   const hint =
-    tally.missesInARow >= MISSES_FOR_HINT
+    !away && tally.missesInARow >= MISSES_FOR_HINT
       ? " The last few matched nothing: if NVDA is on another page, or the page has changed a lot, press the toolbar icon while that page is in front."
       : "";
   return read + heard + hint;

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { speak, type SpokenLine } from "../../core/src/index";
 import type { Look, PageLook } from "../src/messages";
-import { applyLook, contrast, families, HEADINGS, parseColor, readableBackground, safe, DRAWN, SitePage, STATUS, NARROW_FONT_CAP, type LookOptions } from "../src/sitePage";
+import { applyLook, contrast, families, HEADINGS, parseColor, readableBackground, safe, bandText, DRAWN, SitePage, STATUS, NARROW_FONT_CAP, type LookOptions } from "../src/sitePage";
 
 const fixtures = join(__dirname, "..", "..", "core", "test", "fixtures");
 const src = join(__dirname, "..", "src");
@@ -438,5 +438,98 @@ describe("nothing is loaded (AC-12)", () => {
         expect(code, `${file}: ${forbidden}`).not.toContain(forbidden);
       }
     }
+  });
+});
+
+describe("what NVDA said that was not about the page (SPEC-014 AC-8, AC-10, AC-11, AC-12)", () => {
+  const lines = [
+    { text: "heading level 1 Welcome", parts: ["heading", "level 1", "Welcome"] },
+    { text: "link Products", parts: ["link", "Products"] },
+    { text: "link Contact", parts: ["link", "Contact"] },
+  ];
+  const band = (root: HTMLElement): HTMLElement => root.querySelector<HTMLElement>(".head .band")!;
+  const picture = (root: HTMLElement): string[] => rows(root).map((row) => `${row.className}|${row.querySelector(".status")!.textContent}|${words(row)}`);
+
+  it("has an empty, hidden band until something is said that is not the page's", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    expect(band(root).hidden).toBe(true);
+    expect(band(root).textContent).toBe("");
+    // The headings are still the three columns.
+    expect(Array.from(root.querySelectorAll(".head > div")).map((el) => el.textContent)).toEqual([...HEADINGS]);
+  });
+
+  it("counts them in the band with the last one, as text, and adds no row", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    site.heard(1, lines[1]!.parts);
+    const before = picture(root);
+    site.elsewhere(["button", "Pause"], "this panel");
+    site.elsewhere(["Document1", "<img src=x>"], "elsewhere");
+    expect(band(root).hidden).toBe(false);
+    expect(band(root).textContent).toBe(bandText(2, "elsewhere", "Document1 <img src=x>"));
+    expect(band(root).textContent).toBe('Not about your page: 2. Last: elsewhere, "Document1 <img src=x>". All of them are in "Words only".');
+    expect(band(root).querySelector("img")).toBeNull();
+    // The rows, their status, their words, and the current row are untouched.
+    expect(picture(root)).toEqual(before);
+    expect(root.querySelectorAll(".row.unexpected")).toHaveLength(0);
+    expect(root.querySelectorAll(".row.current")).toHaveLength(1);
+  });
+
+  it("changes only the current row's mark while NVDA is away, and puts it back", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(1, lines[1]!.parts)!;
+    expect(row.querySelector(".here")?.textContent).toBe(STATUS.here);
+    site.away(true);
+    expect(row.querySelector(".here")?.textContent).toBe(STATUS.was);
+    expect(STATUS.was).toBe("NVDA was here");
+    expect(row.classList.contains("current")).toBe(true);
+    expect(row.classList.contains("away")).toBe(true);
+    site.away(false);
+    expect(row.querySelector(".here")?.textContent).toBe(STATUS.here);
+    expect(row.classList.contains("away")).toBe(false);
+  });
+
+  it("is here again as soon as NVDA reads a line of the page", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    const first = site.heard(1, lines[1]!.parts)!;
+    site.away(true);
+    const next = site.heard(2, lines[2]!.parts)!;
+    expect(first.classList.contains("away")).toBe(false);
+    expect(first.querySelector(".here")).toBeNull();
+    expect(next.querySelector(".here")?.textContent).toBe(STATUS.here);
+    expect(root.querySelectorAll(".away")).toHaveLength(0);
+  });
+
+  it("does nothing when no row is current, or before a page is shown", () => {
+    const { root, site } = page();
+    site.away(true);
+    site.elsewhere(["x"], "elsewhere");
+    expect(root.childElementCount).toBe(0);
+    site.show(lines, undefined);
+    site.away(true);
+    expect(root.querySelector(".here")).toBeNull();
+  });
+
+  it("empties the band on Clear, and starts the count again", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    site.elsewhere(["a"], "this panel");
+    site.reset();
+    expect(band(root).hidden).toBe(true);
+    expect(band(root).textContent).toBe("");
+    site.elsewhere(["b"], "this panel");
+    expect(band(root).textContent).toBe(bandText(1, "this panel", "b"));
+  });
+
+  it("makes nothing that announces itself or takes the focus", () => {
+    const { root, site } = page();
+    site.show(lines, undefined);
+    site.heard(0, lines[0]!.parts);
+    site.elsewhere(["a"], "this panel");
+    site.away(true);
+    expect(root.querySelector("[aria-live], [role=status], [role=alert], [role=log], [tabindex]")).toBeNull();
   });
 });

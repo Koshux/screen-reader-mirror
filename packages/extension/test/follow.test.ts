@@ -8,7 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { speak } from "../../core/src/index";
-import { actionFor, followingText, matchUtterance, MISSES_FOR_HINT, nextRequest, normalize, similarity, REREAD_MS, tallyAfter, type Following, type Tally } from "../src/follow";
+import { actionFor, followingText, matchUtterance, MISSES_FOR_HINT, nextRequest, NO_ABOUT_NOTE, normalize, similarity, REREAD_MS, subjectOf, SUBJECT_TAGS, tallyAfter, type Following, type Tally } from "../src/follow";
 
 const fixtures = join(__dirname, "..", "..", "core", "test", "fixtures");
 const recording = JSON.parse(readFileSync(join(fixtures, "nvda", "nvda-reading.json"), "utf8")) as { lines: Array<{ parts: string[] }> };
@@ -151,5 +151,57 @@ describe("the line under the bar (AC-11)", () => {
     tally = tallyAfter(tally, false);
     expect(followingText(72, tally)).toContain("if NVDA is on another page, or the page has changed a lot, press the toolbar icon");
     expect(followingText(72, tallyAfter(tally, true))).not.toContain("press the toolbar icon");
+  });
+});
+
+describe("what an utterance was about (SPEC-014 AC-7)", () => {
+  it("is the page only for a web document while the followed tab is in front", () => {
+    expect(subjectOf("web", true)).toBe("page");
+    expect(subjectOf("web", false)).toBe("elsewhere"); // another tab in front
+  });
+
+  it("is this panel for the tool's own pages, wherever the tab is", () => {
+    expect(subjectOf("tool", true)).toBe("panel");
+    expect(subjectOf("tool", false)).toBe("panel");
+  });
+
+  it("is elsewhere for anything else, and not known when the sender does not say", () => {
+    expect(subjectOf("other", true)).toBe("elsewhere");
+    expect(subjectOf("other", false)).toBe("elsewhere");
+    expect(subjectOf(undefined, true)).toBe("unknown");
+    expect(subjectOf(undefined, false)).toBe("unknown");
+  });
+
+  it("has a tag for each kind that is not the page", () => {
+    expect(SUBJECT_TAGS).toEqual({ panel: "this panel", elsewhere: "elsewhere" });
+  });
+});
+
+describe("not following (SPEC-014 AC-11, AC-13)", () => {
+  const some: Tally = { matched: 12, unmatched: 3, missesInARow: 0 };
+
+  it("says what NVDA is reading instead, and keeps the page's count", () => {
+    expect(followingText(72, some, "panel")).toBe(
+      "Not following: NVDA is reading this panel. Your page: 72 lines read from it. Of 15 things NVDA has said since, 12 matched a line and 3 did not.",
+    );
+    expect(followingText(72, some, "elsewhere")).toMatch(/^Not following: NVDA is reading something else\. Your page: 72 lines read from it\./);
+    expect(followingText(1, { matched: 0, unmatched: 0, missesInARow: 0 }, "panel")).toBe("Not following: NVDA is reading this panel. Your page: 1 line read from it.");
+  });
+
+  it("goes back to following, word for word as before", () => {
+    expect(followingText(72, some, null)).toBe(followingText(72, some));
+    expect(followingText(72, some)).toMatch(/^Following the page: 72 lines read from it\./);
+  });
+
+  it("does not advise pressing the toolbar icon while NVDA is not on the page", () => {
+    let tally: Tally = { matched: 0, unmatched: 0, missesInARow: 0 };
+    for (let i = 0; i < MISSES_FOR_HINT; i++) tally = tallyAfter(tally, false);
+    expect(followingText(72, tally)).toContain("press the toolbar icon");
+    expect(followingText(72, tally, "elsewhere")).not.toContain("press the toolbar icon");
+  });
+
+  it("has a note for a sender that cannot tell, naming the version that can", () => {
+    expect(NO_ABOUT_NOTE).toContain("cannot tell words about this panel from words about your page");
+    expect(NO_ABOUT_NOTE).toContain("0.2.0");
   });
 });
