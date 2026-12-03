@@ -6,7 +6,8 @@ import type { Mode, ReadMessage } from "./messages";
 import { highlightTab, readTab, type ReadResult } from "./read";
 import { actionFor, followingText, nextRequest, NO_ABOUT_NOTE, subjectOf, SUBJECT_TAGS, tallyAfter, type Away, type Following, type Tally } from "./follow";
 import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
-import { listen, parsePairing, type LiveEnd } from "./live";
+import { listen, parsePairing } from "./live";
+import { BAD_CODE, LIVE_ENDS, LIVE_IDLE, QUIET } from "./liveText";
 import { mirrorPieces } from "./mirror";
 import { MirrorPage } from "./mirrorPage";
 import { SitePage } from "./sitePage";
@@ -42,6 +43,13 @@ const outlineState = document.getElementById("outline-state")!;
 const site = document.getElementById("site")!;
 const siteHint = document.getElementById("site-hint")!;
 const siteFonts = document.getElementById("site-fonts")!;
+const setup = document.getElementById("setup")!;
+const setupFolded = document.getElementById("setup-folded")!;
+/** While connected the set-up steps make way for what NVDA says (SPEC-014 AC-15). */
+function foldSetup(folded: boolean): void {
+  setup.hidden = folded;
+  setupFolded.hidden = !folded;
+}
 /** This page opened in a tab of its own, for room: it shows the live view only. */
 const WIDE = location.hash === "#live";
 /** How extension pages hand the pairing code to each other. In memory only, never stored. */
@@ -85,15 +93,6 @@ const MAX_TRANSCRIPT = 2000;
 /** Connected and nothing heard for this long: NVDA's logging level may not be set (AC-7). */
 const QUIET_MS = 20_000;
 const LIVE_PAUSED = "Paused. What NVDA says now is not listed, and will not be listed later. Press Resume to carry on.";
-const LIVE_IDLE = "Not connected. Start the helper, paste its pairing code, and press Connect.";
-const LIVE_ENDS: Readonly<Record<LiveEnd, string>> = {
-  stopped: "Disconnected.",
-  unreachable: "No helper found. Run pnpm nvda:listen in the screen-reader-mirror folder and use the pairing code it prints.",
-  "wrong-code": "The helper did not accept that pairing code. Copy the code from its terminal window again.",
-  locked: "Too many wrong codes. The helper is refusing connections for one minute.",
-  refused: "Something answered at that address, but it is not the helper. Check the pairing code.",
-  lost: "The connection to the helper ended. If you stopped it, start it again and connect with its new code.",
-};
 
 let lastTab: number | undefined;
 let latest = 0;
@@ -295,6 +294,7 @@ function disconnect(): void {
   connection = undefined;
   clearTimeout(quietTimer);
   connectButton.textContent = "Connect";
+  foldSetup(false);
   pauseButton.disabled = true;
   setPaused(false);
 }
@@ -303,9 +303,7 @@ function watchQuiet(): void {
   clearTimeout(quietTimer);
   if (paused) return; // silence is expected while paused
   quietTimer = setTimeout(() => {
-    status.textContent =
-      "Connected, but NVDA has said nothing for 20 seconds. If you are using it, check that its logging " +
-      "level is Input/output (NVDA Settings, Privacy and security).";
+    status.textContent = QUIET;
     quietTimer = undefined;
   }, QUIET_MS);
   // Back from the hint: say so once. The status is not touched for each utterance, or NVDA
@@ -316,7 +314,7 @@ function watchQuiet(): void {
 async function connect(): Promise<void> {
   const pairing = parsePairing(pairingInput.value);
   if (!pairing) {
-    status.textContent = "That is not a pairing code. It looks like 51712-K7QFM2XD9TRAB3CE and is printed by pnpm nvda:listen.";
+    status.textContent = BAD_CODE;
     return;
   }
   disconnect();
@@ -334,6 +332,7 @@ async function connect(): Promise<void> {
           `Connected${nvda ? ` to NVDA ${nvda}` : ""}. Move through a page with NVDA; what it says is listed below.` +
           (sender.about ? "" : NO_ABOUT_NOTE);
         status.textContent = connectedText;
+        foldSetup(true);
         pauseButton.disabled = false;
         // Bring the controls to the top and start following from here.
         document.getElementById("live-bar")?.scrollIntoView({ block: "start" });

@@ -155,6 +155,25 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("#live-section [tabindex]")).toBeNull();
   });
 
+  it("gives the steps for the NVDA add-on, and keeps the pairing code (SPEC-014 AC-15, AC-20)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const steps = Array.from(document.querySelectorAll("#live-section #setup ol.steps li")).map((li) => li.textContent ?? "");
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toContain("Install the NVDA add-on");
+    expect(steps[0]).toContain("GPL-2");
+    expect(steps[1]).toContain("Tools, Screen Reader Mirror");
+    expect(steps[2]).toContain("Paste the code here and press Connect");
+    // The terminal helper and the logging level are no longer steps.
+    expect(steps.join(" ")).not.toMatch(/pnpm|[Ll]ogging/);
+    expect(document.querySelector("#setup")?.textContent).toContain("packages/cli");
+    // Folded away only while connected; the code is still asked for, and not remembered by the browser.
+    expect(document.getElementById("setup")!.hasAttribute("hidden")).toBe(false);
+    expect(document.getElementById("setup-folded")!.hasAttribute("hidden")).toBe(true);
+    const code = document.querySelector<HTMLInputElement>("input#pairing")!;
+    expect(code.getAttribute("autocomplete")).toBe("off");
+    expect(code.hasAttribute("value")).toBe(false);
+  });
+
   it("does not make the transcript a live region, so NVDA does not read its own words back (SPEC-010 AC-6)", () => {
     document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
     const transcript = document.querySelector("ol#transcript")!;

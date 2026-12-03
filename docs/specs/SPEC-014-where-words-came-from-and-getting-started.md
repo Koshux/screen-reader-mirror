@@ -271,7 +271,10 @@ Slice A
 
 Slice B
 - [ ] B1. Operator: the add-on's public repository; ADR-0007 accepted.
-- [ ] B2. The steps and the messages (AC-15, AC-18, AC-20), which do not wait for B1.
+- [x] B2. The steps and the messages (AC-15, AC-18, AC-20), which do not wait for B1. From
+      a mock-up the operator chose: the add-on's steps only, the helper as one line pointing
+      to its README; a message for no answer that names both causes. While connected the
+      steps fold to one line. Built 2026-12-03; not yet looked at by the operator.
 - [ ] B3. The carried file, its notice, its sum, the version line (AC-16, AC-17, AC-19).
 
 Slice C

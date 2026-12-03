@@ -115,20 +115,42 @@ The operator installed add-on 0.2.0 and the build on their own laptop: "it works
   being wrong.
 - SPEC-014: status, A1 and A2 ticked with this result. README updated.
 
+## Slice B, task B2: the steps and the messages (the same day)
+
+A mock-up was shown first. The operator chose: the add-on's steps only, with the terminal
+helper as one line pointing to its README; and a message for "nothing answered" that names
+both causes.
+
+- `panel.html`: three steps for the add-on in a `#setup` block, which folds to one line while
+  connected and comes back on disconnect. The helper's steps and the logging level are gone
+  from the panel; they are in the CLI's README, which already had them.
+- `src/liveText.ts`, new: the idle text, the bad-code text, one message per way of ending,
+  and the "connected but silent" text, moved out of `panel.ts` so they can be tested. Each
+  names NVDA and the menu item where something has to be done there.
+- The pairing code is asked for as before (AC-20). AC-19 (an older add-on than the one
+  carried) is not built: it needs the carried file of task B3.
+- Until the add-on is published, step 1 says to use the file the developer was given.
+- Tests: five added (`live.test.ts`, `manifest.test.ts`). `pnpm verify`: 411 passed, 4
+  expected failures.
+- Stage 5.5 on this change: no HIGH. It is text and one show-and-hide. LOW: `panel.ts` still
+  has no test for the fold itself; the page's starting state is tested.
+- Not looked at on screen, and not run with NVDA.
+
 ## State at end of session
 
 Branch `feat/SPEC-014-where-words-came-from`, pushed; PR #97 open as a draft with the
-documents and slice A, confirmed by the operator on one machine. The add-on is committed in
-its own repository, local only.
+documents, slice A (confirmed by the operator on one machine), and task B2 (not yet looked at
+by the operator). The add-on is committed in its own repository, local only.
 
 ## Hand-off notes
 
-1. Next on this same PR: slice B's steps and messages (task B2), which wait for nothing. The
-   panel's instructions still describe the terminal helper and the logging level, which a
-   developer with the add-on never needs.
-2. The carried add-on file (B3) waits for the add-on's public repository and for ADR-0007 to
-   be accepted. Slice C needs a mock-up first.
-3. When the work laptop can be used again: the six cases of task A1 on NVDA 2026.1.
-4. Still open: whether Pause should keep dropping words, given "never leave out words"
+1. The operator looks at the new set-up text and the messages: `pnpm build`, reload the
+   extension, close and reopen the panel. To see the messages: Connect with NVDA closed, with
+   a wrong code, and stop the add-on while connected.
+2. The carried add-on file (B3, with AC-16, AC-17, AC-19) waits for the add-on's public
+   repository and for ADR-0007 to be accepted. Both are the operator's.
+3. Slice C needs a mock-up first.
+4. When the work laptop can be used again: the six cases of task A1 on NVDA 2026.1.
+5. Still open: whether Pause should keep dropping words, given "never leave out words"
    (SPEC-014 section 11, point 6); the three faults seen on eur-lex.europa.eu; ADR-0004
    point 4.

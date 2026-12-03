@@ -59,20 +59,30 @@ The fourth choice under **Reading follows**, **NVDA, live (its real words)**, li
 NVDA says as it says it. Nothing is worked out from the page. NVDA can be muted (NVDA+Ctrl+S,
 choose "No speech"): it still reports what it would have said.
 
-A browser extension cannot hear a screen reader, so a small helper on your computer passes the
-words on ([SPEC-010](../../docs/specs/SPEC-010-nvda-live-bridge.md)).
+A browser extension cannot hear a screen reader, so an NVDA add-on on your computer passes the
+words on ([SPEC-010](../../docs/specs/SPEC-010-nvda-live-bridge.md),
+[SPEC-014](../../docs/specs/SPEC-014-where-words-came-from-and-getting-started.md)).
 
-1. In NVDA: Settings, **Privacy and security**, set **Logging level** to **Input/output**.
-2. In a terminal, in the repository folder: `pnpm nvda:listen`. It prints a pairing code.
+1. Install the NVDA add-on, **Screen Reader Mirror**, version 0.2.0 or later. It is its own
+   work under its own licence (GPL-2 or later) and is not published yet: use the
+   `.nvda-addon` file you were given. Open the file; NVDA asks once whether to install it.
+2. In NVDA's menu: **Tools**, **Screen Reader Mirror**. A pairing code is put on the clipboard.
 3. In the panel: choose **NVDA, live**, paste the pairing code, press **Connect**.
 4. Use NVDA on any page, with any of its commands. Each thing it says is a new line.
-5. When you are done: Ctrl+C in the terminal, and set NVDA's logging level back to **Info**.
+5. When you are done: choose the same item in NVDA's menu again.
+
+The pairing code stays: it is what keeps anything but this extension from listening. When the
+panel cannot connect it says which part is missing and what to do.
+
+For work on the tool itself there is also a terminal helper that reads NVDA's log; it needs
+NVDA's logging level changed and is described in the [CLI README](../cli/README.md). The two
+notes below about the log file apply to the helper only.
 
 What to know before you use it:
 
-- The list shows everything NVDA says in any program while the helper runs, including
+- The list shows everything NVDA says in any program while it is on, including
   characters as you type them. Mind this when you share your screen.
-- At the Input/output level, NVDA itself writes your key presses to its log file on your disk
+- With the terminal helper only: at the Input/output level, NVDA itself writes your key presses to its log file on your disk
   (`%TEMP%\nvda.log`). The helper never sends or shows them, but the file holds them until NVDA
   restarts twice. Switch the level back when you are done.
 - **Page, re-built from its words** (the default) builds a plain HTML page from what NVDA

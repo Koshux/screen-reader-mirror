@@ -34,21 +34,28 @@
 <p id="unrecorded" class="warn" hidden></p>
 <section id="live-section" aria-labelledby="live-heading" hidden>
   <h2 id="live-heading">What NVDA is saying</h2>
-  <p class="hint">
-    NVDA's own words, as it says them, from a small helper on this computer. Nothing here is
-    worked out from the page.
-  </p>
-  <ol class="steps">
-    <li>In NVDA: Settings, Privacy and security, set Logging level to Input/output.</li>
-    <li>In a terminal, in the screen-reader-mirror folder, run <code>pnpm nvda:listen</code>.</li>
-    <li>Paste the pairing code it prints here, then press Connect.</li>
-  </ol>
-  <p class="hint">
-    Everything NVDA says is listed, in any program, including characters you type. It stays in
-    this panel only and is gone when the panel closes. Press Pause before you work in another
-    program: what NVDA says while paused is dropped. When you are done, stop the helper and
-    set NVDA's logging level back to Info.
-  </p>
+  <div id="setup">
+    <p class="hint">
+      NVDA's own words, as it says them. Nothing here is worked out from the page.
+    </p>
+    <ol class="steps">
+      <li>Install the NVDA add-on, Screen Reader Mirror, version 0.2.0 or later (GPL-2). It is
+        not published yet: use the <code>.nvda-addon</code> file you were given. Open the file;
+        NVDA asks once whether to install it.</li>
+      <li>In NVDA's menu: Tools, Screen Reader Mirror. A pairing code is put on the clipboard.</li>
+      <li>Paste the code here and press Connect.</li>
+    </ol>
+    <p class="hint">
+      Everything NVDA says is listed, in any program, including characters you type. It stays in
+      this panel only and is gone when the panel closes. Press Pause before you work in another
+      program: what NVDA says while paused is dropped. To stop, choose the same item in NVDA's
+      menu again.
+    </p>
+    <p class="hint">
+      Working on the tool itself? There is a terminal helper too: see <code>packages/cli</code>.
+    </p>
+  </div>
+  <p id="setup-folded" class="hint" hidden>Connected. The set-up steps come back when you disconnect.</p>
   <div id="live-bar" class="bar">
     <p>
       <label for="pairing">Pairing code</label>

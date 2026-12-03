@@ -1,5 +1,6 @@
 /** SPEC-010 AC-5, AC-7: the live view's one connection, with a stand-in for the request. */
 import { describe, it, expect } from "vitest";
+import { BAD_CODE, LIVE_ENDS, LIVE_IDLE, MENU, QUIET } from "../src/liveText";
 import { listen, parsePairing, speechUrl, type LiveEnd, type LiveHandlers, type Sender } from "../src/live";
 
 const pairing = { port: 51712, code: "K7QFM2XD9TRAB3CE" };
@@ -156,5 +157,35 @@ describe("what the words were about (SPEC-014 AC-1, AC-13)", () => {
     expect((await run(['{"type":"hello","nvda":"2026.1"}'])).senders).toEqual([{ addon: null, about: false }]);
     // Only a version is taken as a version, and only `true` as true.
     expect((await run(['{"type":"hello","nvda":null,"addon":"<b>0.2.0</b>","about":"yes"}'])).senders).toEqual([{ addon: null, about: false }]);
+  });
+});
+
+describe("the words for not being connected (SPEC-014 AC-18)", () => {
+  it("has one message for each way a connection ends or fails", () => {
+    const ends: LiveEnd[] = ["stopped", "unreachable", "wrong-code", "locked", "refused", "lost"];
+    expect(Object.keys(LIVE_ENDS).sort()).toEqual([...ends].sort());
+    for (const end of ends) expect(LIVE_ENDS[end].length, end).toBeGreaterThan(0);
+  });
+
+  it("names both causes of no answer, and what to do for each", () => {
+    expect(LIVE_ENDS.unreachable).toContain("If NVDA is not running, start it.");
+    expect(LIVE_ENDS.unreachable).toContain(`If it is running, choose ${MENU} in NVDA's menu`);
+    expect(LIVE_ENDS.unreachable).toContain("new pairing code");
+  });
+
+  it("names NVDA and the menu item wherever something has to be done there", () => {
+    for (const end of ["wrong-code", "refused", "lost"] as const) expect(LIVE_ENDS[end], end).toContain(MENU);
+    expect(LIVE_ENDS["wrong-code"]).toContain("off, then on");
+    expect(LIVE_ENDS.locked).toContain("one minute");
+    expect(LIVE_IDLE).toContain(MENU);
+    expect(BAD_CODE).toContain(MENU);
+  });
+
+  it("no longer sends a developer to a terminal or to the logging level to get connected", () => {
+    for (const text of [LIVE_IDLE, BAD_CODE, ...Object.values(LIVE_ENDS)]) {
+      expect(text).not.toMatch(/pnpm|terminal|helper|[Ll]ogging/);
+    }
+    // The one place the helper is still named: connected and silent, where its logging level is a cause.
+    expect(QUIET).toContain("terminal helper");
   });
 });
