@@ -153,6 +153,12 @@ What to know before you use it:
     capped at 36 pixels; the full tab shows the page's own sizes.
   - Nothing in this view can be clicked or read by a screen reader, so moving the mouse over
     it adds nothing to the list. The same words are in **Words only**.
+- **A heard row keeps three things apart, each under its own label.** *NVDA said*: its
+  words, with the ones it adds as small outlined chips. *Expected*: the words that were
+  expected, written out in full, marked "same words" or "differs". *NVDA's words drawn as
+  HTML*: a picture of those words as a heading, a link, a button. The drawing is not a third
+  set of words. Words with no shape, such as "out of list", are named under it as not drawn.
+  When the words differ, the expected words are drawn too.
 - **Every word NVDA says is listed. Words that are not about your page are marked.** With
   the NVDA add-on from version 0.2.0, each thing NVDA says arrives with one word for what it
   was about: this extension's own pages, some other web document, or anything else
@@ -186,11 +192,22 @@ What to know before you use it:
   prompt. If a later browser version asks whether the extension may reach your local network,
   the helper is on your own computer, so the answer is yes.
 
+## Stepping through the page with no screen reader
+
+In the reading **NVDA (in Chrome)**, the list is the words NVDA is expected to say. **Next**
+and **Previous** move through it, and any line can be clicked. The chosen line's element is
+outlined on your page with a dashed outline and a label that starts "Expected, not heard:".
+
+These words are worked out from the page. Nobody heard them. They are useful for finding your
+way around what a screen reader would be given; only NVDA itself proves what it says, and
+**Hear it with NVDA** takes you to the live view for that. The dashed outline and the notice
+are there so that the two are never confused.
+
 ## What it does not do yet
 
 - Follow the page as it changes. It shows the moment you pressed the icon.
-- Highlight a row's element on the page from the three reading views. The live view does
-  outline what NVDA is reading (see above).
+- Highlight a row's element on the page from the W3C and Chrome readings. The NVDA reading
+  and the live view do (see above).
 - Read closed shadow roots or frames from another site (those frames are listed as not readable).
 - Firefox.
 - List where NVDA's real words differ from the predicted lines. The on-page label shows the

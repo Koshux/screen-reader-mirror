@@ -4,8 +4,8 @@
  */
 import type { Mode, ReadMessage } from "./messages";
 import { highlightTab, readTab, type ReadResult } from "./read";
-import { actionFor, followingText, nextRequest, NO_ABOUT_NOTE, subjectOf, SUBJECT_TAGS, tallyAfter, type Away, type Following, type Tally } from "./follow";
-import { renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
+import { actionFor, followingText, nextRequest, stepText, stepTo, NO_ABOUT_NOTE, subjectOf, SUBJECT_TAGS, tallyAfter, type Away, type Following, type Tally } from "./follow";
+import { lineId, renderLines, renderMismatches, renderRows, renderUtterance, spokenSummaryText, summaryText, unrecordedText, utteranceText } from "./render";
 import { listen, parsePairing } from "./live";
 import { BAD_CODE, LIVE_ENDS, LIVE_IDLE, QUIET } from "./liveText";
 import { mirrorPieces } from "./mirror";
@@ -43,6 +43,11 @@ const outlineState = document.getElementById("outline-state")!;
 const site = document.getElementById("site")!;
 const siteHint = document.getElementById("site-hint")!;
 const siteFonts = document.getElementById("site-fonts")!;
+const stepBar = document.getElementById("step")!;
+const stepPrevious = document.getElementById("step-previous") as HTMLButtonElement;
+const stepNext = document.getElementById("step-next") as HTMLButtonElement;
+const stepPosition = document.getElementById("step-position")!;
+const hearButton = document.getElementById("hear") as HTMLButtonElement;
 const setup = document.getElementById("setup")!;
 const setupFolded = document.getElementById("setup-folded")!;
 /** While connected the set-up steps make way for what NVDA says (SPEC-014 AC-15). */
@@ -113,6 +118,53 @@ function currentMode(): Mode {
   return asMode(modeSelect.value);
 }
 
+// Stepping with no screen reader (SPEC-014 slice C): in the "NVDA (in Chrome)" reading, each
+// expected line can be shown on the page. The words are worked out, not heard, and say so.
+/** The tab whose expected lines are listed, and the line chosen in them. */
+let stepping: { tabId: number; lines: ReadonlyArray<{ text: string; at: number; end: number }>; at: number } | undefined;
+
+/** Start, or end, stepping: after a read in the "NVDA (in Chrome)" reading, and on leaving it. */
+function setStepping(next: typeof stepping, clearPage = false): void {
+  // On leaving for the live view, the outline of the chosen line goes from the page. Not after
+  // a new read: that has already replaced the tab's highlight, and clearing now would make the
+  // tab forget the nodes of the read that has just been shown.
+  if (clearPage && stepping && stepping.at >= 0) void highlightTab(chrome.scripting, stepping.tabId, null);
+  stepping = next;
+  stepBar.hidden = !next;
+  list.classList.toggle("steppable", next !== undefined);
+  if (next) showStep();
+}
+
+function showStep(answer?: Awaited<ReturnType<typeof highlightTab>>): void {
+  if (!stepping) return;
+  const count = stepping.lines.length;
+  stepPrevious.disabled = stepping.at <= 0;
+  stepNext.disabled = count === 0 || stepping.at >= count - 1;
+  // Shown, not announced: pressing a button already tells a screen reader user what they did.
+  stepPosition.textContent = stepText(stepping.at, count, answer);
+}
+
+/** Choose a line: mark it in the list and outline its element on the page as expected words. */
+async function step(move: "next" | "previous" | number): Promise<void> {
+  const now = stepping;
+  if (!now) return;
+  const index = stepTo(now.lines.length, now.at, move);
+  if (index < 0 || (index === now.at && typeof move !== "number")) return;
+  now.at = index;
+  for (const old of Array.from(list.querySelectorAll(".chosen"))) {
+    old.classList.remove("chosen");
+    old.removeAttribute("aria-current");
+  }
+  const item = document.getElementById(lineId(index));
+  item?.classList.add("chosen");
+  item?.setAttribute("aria-current", "true");
+  item?.scrollIntoView({ block: "nearest" });
+  showStep();
+  const line = now.lines[index]!;
+  const answer = await highlightTab(chrome.scripting, now.tabId, { at: line.at, end: line.end, words: line.text, kind: "expected" });
+  if (stepping === now && now.at === index) showStep(answer);
+}
+
 function show(result: ReadResult, mode: Mode): void {
   // Cleared in every case, so a list from an earlier read is never left looking current (AC-7).
   list.replaceChildren();
@@ -121,7 +173,8 @@ function show(result: ReadResult, mode: Mode): void {
   unrecorded.textContent = "";
   unrecorded.hidden = true;
   caveat.hidden = mode !== "nvda";
-  listHeading.textContent = mode === "nvda" ? "What NVDA says" : "Reading order";
+  listHeading.textContent = mode === "nvda" ? "What NVDA is expected to say" : "Reading order";
+  setStepping(undefined);
   if (result.status === "refused") {
     status.textContent = REFUSED;
     return;
@@ -135,6 +188,7 @@ function show(result: ReadResult, mode: Mode): void {
     list.append(...renderLines(document, result.interpretation, spoken));
     unrecorded.textContent = unrecordedText(spoken);
     unrecorded.hidden = unrecorded.textContent === "";
+    if (lastTab !== undefined) setStepping({ tabId: lastTab, lines: spoken.lines, at: -1 });
   } else {
     list.append(...renderRows(document, result.interpretation));
   }
@@ -386,6 +440,7 @@ function showView(view: View): void {
   liveSection.hidden = !live;
   readingSection.hidden = live;
   if (live) {
+    setStepping(undefined, true);
     caveat.hidden = true;
     unrecorded.hidden = true;
     status.textContent = LIVE_IDLE;
@@ -394,6 +449,20 @@ function showView(view: View): void {
     disconnect();
   }
 }
+
+stepPrevious.addEventListener("click", () => void step("previous"));
+stepNext.addEventListener("click", () => void step("next"));
+list.addEventListener("click", (event) => {
+  if (!stepping) return;
+  const item = (event.target as Element | null)?.closest?.("li");
+  const match = /^line-(\d+)$/.exec(item?.id ?? "");
+  if (match) void step(Number(match[1]) - 1);
+});
+// The real words need NVDA: this leads to the live view (AC-24).
+hearButton.addEventListener("click", () => {
+  modeSelect.value = "live";
+  modeSelect.dispatchEvent(new Event("change"));
+});
 
 connectButton.addEventListener("click", () => {
   if (connection) {

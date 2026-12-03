@@ -1,7 +1,7 @@
 ---
 id: SPEC-014
 title: Where NVDA's words came from, and getting started from inside the tool
-status: in-progress # Stage 2.5 on 2026-12-02, see section 11; slice A built and confirmed by the operator with NVDA on one machine, 2026-12-03; B and C not started
+status: in-progress # Stage 2.5 on 2026-12-02, see section 11; slices A, B (steps and messages) and C built 2026-12-03; A confirmed by the operator with NVDA on one machine; the carried add-on file (B3) waits for the operator
 journeys: [JNY-012, JNY-011]
 target: extension # and the NVDA add-on, in its own repository
 created: 2026-12-02
@@ -278,8 +278,27 @@ Slice B
 - [ ] B3. The carried file, its notice, its sum, the version line (AC-16, AC-17, AC-19).
 
 Slice C
-- [ ] C1. Mock-up to the operator.
-- [ ] C2. Stepping and the expected outline, tests.
+- [x] C1. Mock-up to the operator. Chosen 2026-12-03: Previous and Next with the position,
+      and any line can be clicked; a notice that the words are worked out and not heard, with
+      a button to the live view; on the page a dashed outline and a label that starts
+      "Expected, not heard:".
+- [x] C2. Stepping and the expected outline, tests. Built 2026-12-03; not yet run by the
+      operator.
+
+### Backfill, 2026-12-03: the three parts of a heard row
+
+Not in this spec's journeys; it came from the operator using the whole-page view of SPEC-013
+while testing slice A, and is on this PR because the PR was open. A row marked "Heard" showed
+NVDA's words as chips and, under them, an unlabelled drawing. The drawing is NVDA's own words
+as HTML, and words with no shape ("out of list") are not in it, so it read as a second,
+shorter set of words: the operator took it for the expectation and took the row for a
+mismatch. The words had matched exactly.
+
+From a mock-up the operator chose: every heard row has three labelled parts, always, in this
+order. "NVDA said": the chips. "Expected": the expected words written out in full, with "same
+words" or "differs" beside the label. "NVDA's words drawn as HTML": the drawing, with a line
+"Not drawn: ..." for words it has no shape for. When the words differ, "Expected words drawn
+as HTML" follows. A row for speech that is no line of the page has no "Expected" part.
 
 ## 8. Test plan
 

@@ -136,21 +136,57 @@ both causes.
   has no test for the fold itself; the page's starting state is tested.
 - Not looked at on screen, and not run with NVDA.
 
+## The operator's look at the build, and two more pieces (the same day)
+
+The operator sent two screenshots from eur-lex.europa.eu with NVDA 2026.3.1 and asked three
+things.
+
+1. **Where does the extension provide the add-on?** It does not yet. Task B3 waits for the
+   add-on's public repository and for ADR-0007. Answered in the session; nothing changed.
+2. **A "Heard" row looked like a mismatch.** NVDA's words and the expected ones were the same,
+   word for word. The unlabelled drawing under them left out "out of list", which has no
+   shape, and was taken for the expectation. From a mock-up the operator chose three labelled
+   parts in every heard row. `sitePage.ts`: `PARTS`, `DRAWN`, `notDrawn`; the expected words
+   always written out with "same words" or "differs"; every drawing labelled; a "Not drawn"
+   line. Recorded as a backfill in SPEC-014.
+3. **The mock-up for stepping with no screen reader (slice C).** Chosen: Previous and Next
+   with the position, any line clickable, a notice, a dashed outline on the page.
+   `follow.ts`: `stepTo`, `stepText`. `highlight.ts`: a request of kind "expected" is drawn
+   dashed, in another colour, with "Expected, not heard:" where a heard line says "NVDA".
+   `panel.ts`, `panel.html`, `panel.css`: the bar and the chosen line.
+
+Also seen in the screenshot and not acted on: the band read "Not about your page: 583", the
+last one "space". That is most likely typing in another program, each key echoed by NVDA,
+which is what the band is for. It was not asked about.
+
+- Tests: 11 added. `pnpm verify`: 422 passed, 4 expected failures.
+- Stage 5.5 on this change. One HIGH found and fixed before commit: leaving a read cleared
+  the tab's highlight after the next read had already stored its nodes, so the first step
+  after re-reading a page would have answered "stale". The clear now happens only on leaving
+  for the live view. MEDIUM, kept: `panel.ts` is still untested, so that fix and the stepping
+  wiring rest on reading the code; a line in the list is chosen by click only, the keyboard
+  uses Previous and Next. LOW: the notice repeats part of the caveat above it.
+- Not run in a browser, with or without NVDA. Not looked at on screen.
+
 ## State at end of session
 
-Branch `feat/SPEC-014-where-words-came-from`, pushed; PR #97 open as a draft with the
-documents, slice A (confirmed by the operator on one machine), and task B2 (not yet looked at
-by the operator). The add-on is committed in its own repository, local only.
+Branch `feat/SPEC-014-where-words-came-from`, pushed; PR #97 open as a draft. On it: the
+documents; slice A (confirmed by the operator on one machine); slice B's steps and messages;
+the labelled rows; slice C. The last three have not been run by the operator. The add-on is
+committed in its own repository, local only.
 
 ## Hand-off notes
 
-1. The operator looks at the new set-up text and the messages: `pnpm build`, reload the
-   extension, close and reopen the panel. To see the messages: Connect with NVDA closed, with
-   a wrong code, and stop the add-on while connected.
+1. The operator's look: `pnpm build`, reload the extension, close and reopen the panel.
+   - Whole-page view: a heard row's three labels; a row heard differently; "Not drawn".
+   - Reading "NVDA (in Chrome)", with NVDA off: Next, Previous, click a line; the dashed
+     outline and its label on the page; press the toolbar icon again and step once more (the
+     fixed case); "Hear it with NVDA".
+   - The set-up steps and the messages for not connecting.
 2. The carried add-on file (B3, with AC-16, AC-17, AC-19) waits for the add-on's public
-   repository and for ADR-0007 to be accepted. Both are the operator's.
-3. Slice C needs a mock-up first.
-4. When the work laptop can be used again: the six cases of task A1 on NVDA 2026.1.
-5. Still open: whether Pause should keep dropping words, given "never leave out words"
+   repository and for ADR-0007 to be accepted. Both are the operator's. It is the only part
+   of SPEC-014 not built.
+3. When the work laptop can be used again: slice A on NVDA 2026.1.
+4. Still open: whether Pause should keep dropping words, given "never leave out words"
    (SPEC-014 section 11, point 6); the three faults seen on eur-lex.europa.eu; ADR-0004
    point 4.

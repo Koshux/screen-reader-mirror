@@ -148,11 +148,32 @@ export function bandText(count: number, tag: string, words: string): string {
 /** The column headings. */
 export const HEADINGS = ["Status", "NVDA said", "On your page"] as const;
 
-/** The labels of the two drawings in a row NVDA said differently. */
-export const DRAWN = {
+/**
+ * The labels inside a heard row's middle column. Three things are kept apart and each says what
+ * it is: NVDA's own words, the words that were expected, and a drawing. The drawing is made
+ * from words; it is not a third set of words, and it is not the expectation.
+ */
+export const PARTS = {
   said: "NVDA said",
   expected: "Expected",
+  /** Beside "Expected": NVDA's words and the expected ones are the same. */
+  same: "same words",
+  /** Beside "Expected": they are not. */
+  differs: "differs",
+  /** Words NVDA said that have nothing to draw, such as leaving a list. */
+  notDrawn: "Not drawn",
 } as const;
+
+/** The labels of the drawings. The second is shown only when the words differ. */
+export const DRAWN = {
+  said: "NVDA's words drawn as HTML",
+  expected: "Expected words drawn as HTML",
+} as const;
+
+/** The words of an utterance that the drawing has no shape for. */
+export function notDrawn(pieces: readonly Piece[]): string[] {
+  return pieces.flatMap((piece) => (piece.kind === "exit" ? [`out of ${piece.label}`] : []));
+}
 
 interface Row {
   el: HTMLElement;
@@ -275,9 +296,15 @@ export class SitePage {
     if (!row) return null;
     row.el.className = expected === undefined ? "row heard" : "row heard differs";
     this.state(row, expected === undefined ? STATUS.heard : STATUS.differs);
+    row.words.replaceChildren();
     this.say(row.words, parts);
-    if (expected !== undefined) row.words.append(this.piece("div", "differs", `expected: ${expected}`));
-    this.html(row.words, parts, expected !== undefined ? row.expectedParts : undefined);
+    // The expected words are always written out, with a plain verdict, so a row never leaves
+    // the reader to guess whether the two were the same.
+    const differs = expected !== undefined;
+    const label = this.piece("div", "part", PARTS.expected);
+    label.append(" ", this.piece("span", differs ? "verdict differs" : "verdict same", differs ? PARTS.differs : PARTS.same));
+    row.words.append(label, this.piece("div", "expected-words", row.expected));
+    this.html(row.words, parts, differs ? row.expectedParts : undefined);
     this.setCurrent(row);
     return row.el;
   }
@@ -288,7 +315,9 @@ export class SitePage {
     const row = this.row([]);
     row.el.className = "row unexpected";
     this.state(row, STATUS.unexpected);
+    row.words.replaceChildren();
     this.say(row.words, parts);
+    // No line of the page was expected to say this, so there is no "Expected" part.
     this.html(row.words, parts, undefined);
     const head = this.root.querySelector(".head");
     if (this.current) this.current.after(row.el);
@@ -329,8 +358,9 @@ export class SitePage {
 
   /** NVDA's words in the middle column: what it adds as chips, what it read as text. */
   private say(into: HTMLElement, parts: readonly string[]): void {
-    into.replaceChildren();
-    for (const piece of mirrorPieces(parts)) this.said(into, piece);
+    const words = this.piece("div", "said-words", "");
+    for (const piece of mirrorPieces(parts)) this.said(words, piece);
+    into.append(this.piece("div", "part", PARTS.said), words);
   }
 
   /**
@@ -339,13 +369,17 @@ export class SitePage {
    */
   private html(into: HTMLElement, parts: readonly string[], expectedParts: readonly string[] | undefined): void {
     const drawn = this.piece("div", "drawn", "");
-    const draw = (label: string | undefined, from: readonly string[]): void => {
+    const draw = (label: string, from: readonly string[]): void => {
+      const pieces = mirrorPieces(from);
       const part = this.piece("div", "page-html", "");
-      if (label) part.append(this.piece("div", "label", label));
-      new MirrorPage(part).add(mirrorPieces(from));
+      // Always labelled: a drawing with no label was taken for the expectation.
+      part.append(this.piece("div", "label", label));
+      new MirrorPage(part).add(pieces);
+      const left = notDrawn(pieces);
+      if (left.length > 0) part.append(this.piece("div", "not-drawn", `${PARTS.notDrawn}: ${left.join(", ")}`));
       drawn.append(part);
     };
-    draw(expectedParts ? DRAWN.said : undefined, parts);
+    draw(DRAWN.said, parts);
     if (expectedParts) draw(DRAWN.expected, expectedParts);
     into.append(drawn);
   }

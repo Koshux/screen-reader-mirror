@@ -93,8 +93,11 @@
     one faint line. When NVDA says it, the line opens into three parts: its status, NVDA's own
     words (the words NVDA adds, such as "heading level 2" or "link", are the small outlined
     ones), and the line drawn once in the page's own colours and type. The outlined row is
-    where NVDA is now. Under a row's words, what NVDA said is re-built as a heading, a link, a
-    button; where NVDA's words differ from the expected ones, both are drawn. None of it can be
+    where NVDA is now. The middle part keeps three things apart, each under its own label: the
+    words NVDA said; the words that were expected, written out in full and marked "same words"
+    or "differs"; and NVDA's words drawn as HTML (a heading, a link, a button). The drawing is
+    a picture of the words, not a third set of words, and it says which words it has no shape
+    for. Where the words differ, the expected words are drawn too. None of it can be
     clicked or read by a screen reader, so moving the mouse over it adds nothing to the list;
     the words are in "Words only".
   </p>
@@ -108,6 +111,18 @@
   <p class="hint">Guesses from how the page looks. Check each one; some will be false alarms.</p>
   <ul id="mismatches"></ul>
 </section>
+<div id="step" class="step" hidden>
+  <p class="notice">
+    <strong>Worked out from the page. Not heard.</strong>
+    These are the words NVDA is expected to say. Only NVDA itself proves them.
+    <button id="hear" type="button">Hear it with NVDA</button>
+  </p>
+  <p>
+    <button id="step-previous" type="button">Previous</button>
+    <button id="step-next" type="button">Next</button>
+    <span id="step-position"></span>
+  </p>
+</div>
 <h2 id="list-heading">Reading order</h2>
 <ol id="list" aria-labelledby="list-heading"></ol>
 </div>

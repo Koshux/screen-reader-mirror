@@ -84,14 +84,24 @@ body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > #setup, 
 .site-page .words { min-width: 0; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
 .site-page .chip { display: inline-block; font: 11px/1.5 ui-monospace, Consolas, monospace; color: var(--role); border: 1px solid var(--role); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
 .site-page .name { font-weight: 600; }
-.site-page .words .differs { color: var(--note); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+/* The three parts of a heard row, each under its own label: said, expected, drawn. */
+.site-page .part, .site-page .drawn .label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); line-height: 1.4; }
+.site-page .part { margin-top: 6px; }
+.site-page .words > .part:first-child { margin-top: 0; }
+.site-page .verdict { text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 4px; }
+.site-page .verdict::before { content: "\2013  "; }
+.site-page .verdict.same { color: var(--muted); }
+.site-page .verdict.differs { color: var(--note); }
+.site-page .expected-words { font: 12px/1.5 ui-monospace, Consolas, monospace; }
+.site-page .row.differs .expected-words { color: var(--note); }
+.site-page .not-drawn { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .site-page .cell { padding: 6px 10px; border-radius: 4px; overflow-wrap: anywhere; min-width: 0; }
 .site-page .cell:empty { padding: 0; }
 /* NVDA's words re-built as HTML, under them. */
 .site-page .drawn { margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .site-page .drawn .page-html { margin: 0; min-height: 0; padding: 4px 10px 8px; font-size: 13px; font-weight: 400; line-height: 1.45; }
 .site-page .drawn .page-html + .page-html { border-top: 1px dashed var(--line); }
-.site-page .drawn .label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 2px; }
+.site-page .drawn .label { margin-top: 2px; }
 .site-page .drawn .landmark { margin-top: 4px; }
 /* Not heard yet: one faint line, no drawing. */
 .site-page .row.predicted { padding-top: 3px; padding-bottom: 3px; opacity: .55; }
@@ -129,13 +139,19 @@ body.wide > p.hint, body.wide > p:has(#mode), body.wide #live-section > #setup, 
   .site-page .band { margin: 0 0 4px; }
   .site-page .row { row-gap: 4px; }
   .site-page .row.predicted .words { grid-column: auto; }
-  .site-page .row:not(.predicted) .words::before { content: "NVDA said: "; font-size: 11px; color: var(--muted); }
   .site-page .here { display: inline; margin-right: 8px; }
 }
 #status { font-weight: 600; }
 ol, ul { margin: 0; padding-left: 2.6em; }
 li { padding: 3px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 li.marked { background: var(--mark); }
+/* Stepping with no screen reader (SPEC-014): the notice, the buttons, and the chosen line. */
+.step .notice { border: 2px dashed var(--note); border-radius: 6px; padding: 6px 10px; }
+.step .notice strong { display: block; text-transform: uppercase; letter-spacing: .04em; font-size: 12px; color: var(--note); }
+.step .notice button { margin-left: 6px; }
+#step-position { margin-left: 8px; color: var(--muted); font-size: 13px; }
+#list.steppable li { cursor: pointer; }
+#list li.chosen { outline: 3px dashed var(--note); outline-offset: -3px; border-radius: 4px; }
 .role { color: var(--role); font-weight: 600; }
 .warn { color: var(--note); font-weight: 600; }
 .note { color: var(--note); font-size: 13px; }

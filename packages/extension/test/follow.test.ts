@@ -8,7 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { speak } from "../../core/src/index";
-import { actionFor, followingText, matchUtterance, MISSES_FOR_HINT, nextRequest, NO_ABOUT_NOTE, normalize, similarity, REREAD_MS, subjectOf, SUBJECT_TAGS, tallyAfter, type Following, type Tally } from "../src/follow";
+import { actionFor, followingText, matchUtterance, MISSES_FOR_HINT, nextRequest, NO_ABOUT_NOTE, normalize, similarity, REREAD_MS, stepText, stepTo, subjectOf, SUBJECT_TAGS, tallyAfter, type Following, type Tally } from "../src/follow";
 
 const fixtures = join(__dirname, "..", "..", "core", "test", "fixtures");
 const recording = JSON.parse(readFileSync(join(fixtures, "nvda", "nvda-reading.json"), "utf8")) as { lines: Array<{ parts: string[] }> };
@@ -203,5 +203,38 @@ describe("not following (SPEC-014 AC-11, AC-13)", () => {
   it("has a note for a sender that cannot tell, naming the version that can", () => {
     expect(NO_ABOUT_NOTE).toContain("cannot tell words about this panel from words about your page");
     expect(NO_ABOUT_NOTE).toContain("0.2.0");
+  });
+});
+
+describe("stepping through the expected lines with no screen reader (SPEC-014 AC-22)", () => {
+  it("moves on and back one line, and stops at the ends", () => {
+    expect(stepTo(3, -1, "next")).toBe(0);
+    expect(stepTo(3, 0, "next")).toBe(1);
+    expect(stepTo(3, 2, "next")).toBe(2);
+    expect(stepTo(3, 2, "previous")).toBe(1);
+    expect(stepTo(3, 0, "previous")).toBe(0);
+    expect(stepTo(3, -1, "previous")).toBe(-1);
+  });
+
+  it("goes to a chosen line, and stays put for one that does not exist", () => {
+    expect(stepTo(3, -1, 2)).toBe(2);
+    expect(stepTo(3, 1, 0)).toBe(0);
+    for (const bad of [3, -1, 1.5, Number.NaN]) expect(stepTo(3, 1, bad), String(bad)).toBe(1);
+    expect(stepTo(0, -1, "next")).toBe(-1);
+    expect(stepTo(0, -1, 0)).toBe(-1);
+  });
+
+  it("says where the reader is, and what to do at the start", () => {
+    expect(stepText(-1, 72)).toBe("72 lines. Press Next, or choose a line, to see it on your page.");
+    expect(stepText(-1, 1)).toBe("1 line. Press Next, or choose a line, to see it on your page.");
+    expect(stepText(2, 72)).toBe("Line 3 of 72.");
+    expect(stepText(2, 72, "shown")).toBe("Line 3 of 72.");
+    expect(stepText(-1, 0)).toBe("This page has no lines.");
+  });
+
+  it("says when the element cannot be shown, and what to do when the page has changed", () => {
+    expect(stepText(2, 72, "not-visible")).toBe("Line 3 of 72. Its element is not visible on the page.");
+    expect(stepText(2, 72, "outside")).toBe("Line 3 of 72. Its element is outside the part of the page in view.");
+    for (const answer of ["stale", "refused"] as const) expect(stepText(2, 72, answer)).toContain("press the toolbar icon");
   });
 });

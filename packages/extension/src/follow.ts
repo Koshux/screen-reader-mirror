@@ -106,6 +106,31 @@ export const NO_ABOUT_NOTE =
   " This sender cannot tell words about this panel from words about your page, so both are listed together. " +
   "The NVDA add-on from version 0.2.0 can.";
 
+/**
+ * Stepping through the expected lines with no screen reader (SPEC-014 AC-22): the line after a
+ * move. It stops at the first and last lines, and Previous from nowhere stays nowhere.
+ * @return the new index, or -1 when no line is chosen
+ */
+export function stepTo(count: number, at: number, move: "next" | "previous" | number): number {
+  if (count <= 0) return -1;
+  if (typeof move === "number") return Number.isInteger(move) && move >= 0 && move < count ? move : at;
+  if (move === "next") return Math.min(count - 1, at + 1);
+  return at <= 0 ? at : at - 1;
+}
+
+/** Beside the Previous and Next buttons: where the reader is, and what the page answered. */
+export function stepText(at: number, count: number, answer?: HighlightAnswer | "refused"): string {
+  if (count === 0) return "This page has no lines.";
+  if (at < 0) return `${count} ${count === 1 ? "line" : "lines"}. Press Next, or choose a line, to see it on your page.`;
+  const where = `Line ${at + 1} of ${count}.`;
+  if (answer === "stale" || answer === "refused") {
+    return `${where} The page has changed since it was read, or can no longer be reached: press the toolbar icon while it is in front.`;
+  }
+  if (answer === "not-visible") return `${where} Its element is not visible on the page.`;
+  if (answer === "outside") return `${where} Its element is outside the part of the page in view.`;
+  return where;
+}
+
 /** A page that has been read, and how far NVDA has got in it. */
 export interface Following {
   /** The expected lines, in reading order, each over the nodes [at, end) of the read. */

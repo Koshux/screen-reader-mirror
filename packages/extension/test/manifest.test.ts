@@ -155,6 +155,23 @@ describe("the panel page (AC-9)", () => {
     expect(document.querySelector("#live-section [tabindex]")).toBeNull();
   });
 
+  it("has the stepping bar, hidden at first, saying the words are worked out and not heard (SPEC-014 AC-22 to AC-24)", () => {
+    document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
+    const bar = document.querySelector("#reading-section #step")!;
+    expect(bar.hasAttribute("hidden")).toBe(true);
+    expect(bar.querySelector(".notice strong")?.textContent).toBe("Worked out from the page. Not heard.");
+    expect(bar.querySelector(".notice")?.textContent).toContain("Only NVDA itself proves them.");
+    expect(bar.querySelector("button#hear")?.textContent).toBe("Hear it with NVDA");
+    expect(Array.from(bar.querySelectorAll("button")).map((button) => [button.id, button.getAttribute("type")])).toEqual([
+      ["hear", "button"],
+      ["step-previous", "button"],
+      ["step-next", "button"],
+    ]);
+    // Before the list it steps through, and nothing in it announces itself.
+    expect(bar.nextElementSibling?.id).toBe("list-heading");
+    expect(bar.querySelector("[aria-live], [role=status], [role=alert]")).toBeNull();
+  });
+
   it("gives the steps for the NVDA add-on, and keeps the pairing code (SPEC-014 AC-15, AC-20)", () => {
     document.body.innerHTML = readFileSync(join(root, "public", "panel.html"), "utf8");
     const steps = Array.from(document.querySelectorAll("#live-section #setup ol.steps li")).map((li) => li.textContent ?? "");

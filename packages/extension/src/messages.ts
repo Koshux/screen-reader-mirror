@@ -74,6 +74,12 @@ export interface ShowRequest {
   words: string;
   /** The predicted words, when NVDA's differ from them. */
   expected?: string;
+  /**
+   * "expected": the words are not NVDA's. They are worked out from the page, for stepping
+   * through it with no screen reader (SPEC-014 AC-22), and are drawn so that they cannot be
+   * taken for words that were heard.
+   */
+  kind?: "expected";
 }
 
 /**

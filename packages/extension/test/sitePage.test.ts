@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { speak, type SpokenLine } from "../../core/src/index";
 import type { Look, PageLook } from "../src/messages";
-import { applyLook, contrast, families, HEADINGS, parseColor, readableBackground, safe, bandText, DRAWN, SitePage, STATUS, NARROW_FONT_CAP, type LookOptions } from "../src/sitePage";
+import { applyLook, contrast, families, HEADINGS, parseColor, readableBackground, safe, bandText, DRAWN, notDrawn, PARTS, SitePage, STATUS, NARROW_FONT_CAP, type LookOptions } from "../src/sitePage";
 
 const fixtures = join(__dirname, "..", "..", "core", "test", "fixtures");
 const src = join(__dirname, "..", "src");
@@ -306,8 +306,10 @@ describe("following NVDA (AC-8, AC-10)", () => {
     expect(status(row)).toBe(`${STATUS.here}${STATUS.differs}`);
     expect(chips(row)).toEqual(["banner landmark", "link", "visited"]);
     expect(names(row)).toEqual(["House"]);
-    expect(row.querySelector(".differs")?.textContent).toBe("expected: banner landmark link Home");
-    expect(row.querySelector(".differs")?.nextElementSibling?.className).toBe("drawn");
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.differs);
+    expect(row.querySelector(".verdict")?.className).toBe("verdict differs");
+    expect(row.querySelector(".expected-words")?.textContent).toBe("banner landmark link Home");
+    expect(row.querySelector(".expected-words")?.nextElementSibling?.className).toBe("drawn");
     // The drawing stays the page's own: the expected line, in its look.
     expect(cell(row).querySelector("a")?.textContent).toBe("Home");
   });
@@ -376,11 +378,11 @@ describe("the HTML of what NVDA said, under its words", () => {
     expect(root.querySelector(".drawn")).toBeNull();
     const row = site.heard(1, lines[1]!.parts)!;
     expect(drawn(row).hidden).toBe(false);
-    // A real heading, with NVDA's words for it beside it. One drawing, with no label.
+    // A real heading, with NVDA's words for it beside it. One drawing, labelled as a drawing.
     expect(drawn(row).querySelector("h1")?.textContent).toContain("Title");
     expect(drawn(row).querySelector("h1 .said")?.textContent).toBe("heading 1");
     expect(drawn(row).querySelectorAll(".page-html")).toHaveLength(1);
-    expect(drawn(row).querySelector(".label")).toBeNull();
+    expect(drawn(row).querySelector(".label")?.textContent).toBe(DRAWN.said);
     // Said again: still one drawing.
     site.heard(1, lines[1]!.parts);
     expect(row.querySelectorAll(".drawn")).toHaveLength(1);
@@ -531,5 +533,64 @@ describe("what NVDA said that was not about the page (SPEC-014 AC-8, AC-10, AC-1
     site.elsewhere(["a"], "this panel");
     site.away(true);
     expect(root.querySelector("[aria-live], [role=status], [role=alert], [role=log], [tabindex]")).toBeNull();
+  });
+});
+
+describe("the three parts of a heard row, each labelled (operator, 2026-12-03)", () => {
+  const lines = [
+    { text: "out of list menu button collapsed subMenu Open Navigation Menu", parts: ["out of list", "menu button", "collapsed", "subMenu", "Open Navigation Menu"] },
+    { text: "button collapsed How do you know?", parts: ["button", "collapsed", "How do you know?"] },
+  ];
+  const labels = (row: HTMLElement): string[] => Array.from(row.querySelectorAll(".words > .part, .words .drawn .label")).map((el) => el.firstChild?.textContent ?? "");
+
+  it("writes out the expected words under their own label even when NVDA said the same", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(0, lines[0]!.parts)!;
+    // Said, expected, drawn: in that order, each named.
+    expect(labels(row)).toEqual([PARTS.said, PARTS.expected, DRAWN.said]);
+    expect(row.querySelector(".said-words .chip")?.textContent).toBe("out of list");
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.same);
+    expect(row.querySelector(".verdict")?.className).toBe("verdict same");
+    expect(row.querySelector(".expected-words")?.textContent).toBe(lines[0]!.text);
+    // The drawing is named as a drawing of NVDA's words, so it is not taken for the expectation.
+    expect(DRAWN.said).toBe("NVDA's words drawn as HTML");
+    expect(row.querySelectorAll(".drawn .page-html")).toHaveLength(1);
+  });
+
+  it("says which of NVDA's words the drawing has no shape for", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(0, lines[0]!.parts)!;
+    expect(row.querySelector(".not-drawn")?.textContent).toBe(`${PARTS.notDrawn}: out of list`);
+    expect(notDrawn([{ kind: "exit", label: "list" }, { kind: "text", text: "x" }, { kind: "exit", label: "table" }])).toEqual(["out of list", "out of table"]);
+    // Nothing is said about it when everything was drawn.
+    expect(site.heard(1, lines[1]!.parts)!.querySelector(".not-drawn")).toBeNull();
+  });
+
+  it("names both drawings when the words differ, and gives the expected words in full", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.heard(1, ["clickable", "button", "collapsed", "How do you know?"], lines[1]!.text)!;
+    expect(labels(row)).toEqual([PARTS.said, PARTS.expected, DRAWN.said, DRAWN.expected]);
+    expect(row.querySelector(".verdict")?.textContent).toBe(PARTS.differs);
+    expect(row.querySelector(".expected-words")?.textContent).toBe(lines[1]!.text);
+  });
+
+  it("gives speech that is no line of the page no expected part", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    const row = site.unexpected(["button", "Send"]);
+    expect(labels(row)).toEqual([PARTS.said, DRAWN.said]);
+    expect(row.querySelector(".expected-words, .verdict")).toBeNull();
+  });
+
+  it("starts each part afresh when the row is said again", () => {
+    const { site } = page();
+    site.show(lines, undefined);
+    site.heard(1, ["clickable", "button", "collapsed", "How do you know?"], lines[1]!.text);
+    const row = site.heard(1, lines[1]!.parts)!;
+    expect(labels(row)).toEqual([PARTS.said, PARTS.expected, DRAWN.said]);
+    expect(row.querySelectorAll(".said-words, .expected-words, .drawn")).toHaveLength(3);
   });
 });
